@@ -31,6 +31,30 @@ Vaja on Node.js 22.9 või uuemat. Andmebaas on Node'i sisseehitatud SQLite (`nod
 Lisaks: rämpspäringute kaitse (peidetud väli ja IP-põhine piirang), failitüüpide ja -suuruste piirang (5 faili, igaüks kuni 10 MB),
 turvapäised (CSP jne), päringute automaatne kustutamine pärast säilitusaega (vaikimisi 24 kuud, muudetav seadetes) ja privaatsusleht.
 
+
+## Uuendus: prototüübi teine versioon (detsember 2026)
+
+Prototüübi uued osad on nüüd päriselt olemas:
+
+| Prototüübis | Päris lehel |
+|---|---|
+| Uus avaleht (pealkiri „Kindel ühendus igas lahenduses“, numbririba, kiirvaliku kaardid, klientide kaardid) | Sama kujundus; kliendi nimel hõljudes näidatakse selle kliendi avaldatud referentsi. |
+| Uued teenused: Rikketööd 24/7, Tuuleparkide hooldus; Projekteerimine esimesena | Lisatud koos vormiküsimuste ja suunamisega. Olemasolev andmebaas uueneb käivitamisel ise. |
+| Teenuse leht vastab kuuele küsimusele (sh „mida me ei tee“, kestus, referentsid) | Uued väljad halduse toimetis. Halduses näidatakse, kas mall on täidetud. |
+| Vorm: tellija tüüp, ühe valikuga samm liigub ise edasi, telefon kohustuslik, ettevõtte nimi kohustuslik ettevõttel | Sama nii brauseris kui serveri kontrollis. |
+| Ingliskeelne versioon | `/en`, `/en/services/...`, `/en/about`, `/en/contact`, `/en/quote`. Tõlge on halduses iga teenuse lehel; eestikeelse lehe muutmisel märgitakse muutunud väljad ja (kui `ANTHROPIC_API_KEY` on seadistatud) tõlgitakse automaatselt. Avaldab turundus. |
+| Karjäär: töökuulutused ja kandideerimisvorm (CV, video, videolink) | Kuulutused halduses (personalijuht). Kandideerimine salvestub, CV läheb e-postiga `cv@eservice.ee`-le, kandidaat saab kinnituse. Nõusolekuta kandideerimised kustuvad 6 kuu pärast. |
+| Referentsid: projektijuht → müük (kliendi luba) → turundus (avaldab 2 nädalaga) | Sama töövoog halduses koos fotodega. Avalik leht `/tehtud-tood` ja iga referentsi oma leht. |
+| Pädevused ja sertifikaadid, Ohutus ja kvaliteet | Uued lehed. Dokumendid laeb üles turundus; aegunud dokument kaob lehelt ise. |
+| Pildipank | Pildid halduses. Avalehe pildikohtadele saab panna ainult pildi, millel on kasutusõigus, nõusolek ja alt-tekst. |
+| Rollid: turundus (kinnitaja), personalijuht, projektijuht, müügijuht | Lisatud. Kasutajaid ja omanikke haldab peaadministraator lehel „Omanikud ja kasutajad“. |
+| Teekondade eesmärgid (kõne 24/7, dokumendi allalaadimine jne) | Halduse „Statistika“; isikuandmeid ei salvestata. |
+| AI-dele loetavus | Lisaks varasemale: `llms.txt`, ET/EN hreflang, teenustel FAQ ja Service andmed, töökuulutustel JobPosting. |
+
+**Prototüübi näidisreferentse päris lehele ei pandud.** Need olid prototüübis märgitud „Näidisandmed“ (nt Coop, Elektrilevi koos väljamõeldud mahtudega). Päris lehel ilmuvad ainult referentsid, mis on läbinud töövoo ja millel on kliendi luba.
+
+Uued keskkonnamuutujad: `HR_EMAIL`, `ANTHROPIC_API_KEY` (valikuline, masintõlkeks), vt `.env.example`.
+
 ## Haldus
 
 Aadress `/haldus`. Esimene kasutaja on `admin`; parool tuleb `ADMIN_PASSWORD`-ist või genereeritakse ja trükitakse käivitamisel konsooli.

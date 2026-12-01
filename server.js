@@ -5,6 +5,7 @@ const cookieParser = require("cookie-parser");
 const db = require("./site/db");
 const cms = require("./site/cms");
 const inquiries = require("./site/inquiries");
+const careers = require("./site/careers");
 const render = require("./site/render");
 
 const usersRoutes = require("./routes/users");
@@ -43,7 +44,7 @@ app.use("/api", apiRoutes);
 app.use("/haldus", adminRoutes);
 app.use("/", pageRoutes);
 
-app.use((req, res) => res.status(404).type("html").send(render.page404()));
+app.use((req, res) => res.status(404).type("html").send(render.page404(req.path.startsWith("/en") ? "en" : "et")));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
@@ -56,8 +57,9 @@ function startScheduler() {
   const tick = async () => {
     try {
       await cms.runReminders();
-      const n = inquiries.purgeOld(cms.settings().retentionMonths);
-      if (n) console.log(`Kustutati ${n} säilitusaja ületanud päringut`);
+      const st = cms.settings();
+      const n = inquiries.purgeOld(st.retentionMonths) + careers.purgeOld(st.appRetentionMonths, st.retentionMonths);
+      if (n) console.log(`Kustutati ${n} säilitusaja ületanud päringut või kandideerimist`);
     } catch (e) { console.error("Ajastatud töö viga", e); }
   };
   tick();

@@ -1,17 +1,25 @@
 const express = require("express");
 const fs = require("node:fs");
+const path = require("node:path");
+const multer = require("multer");
 const ES = require("../site/data");
 const cms = require("../site/cms");
 const inquiries = require("../site/inquiries");
+const careers = require("../site/careers");
+const library = require("../site/library");
+const files = require("../site/files");
 const V = require("../site/admin-views");
 
 const router = express.Router();
 const COOKIE = "es_sess";
-router.use(express.urlencoded({ extended: false, limit: "200kb" }));
+router.use(express.urlencoded({ extended: false, limit: "300kb" }));
 router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
 const cookieOpts = () => ({ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/haldus" });
 const send = (res, html, status = 200) => res.status(status).type("html").send(html);
+// Ainult need marsruudid võtavad faile vastu; nende CSRF kontrollib requireCsrf pärast faili lugemist
+const UPLOAD_ROUTES = /^\/(referentsid(\/[\w-]+)?|dokumendid|pildipank)$/;
+const isMultipart = req => /^multipart\/form-data/i.test(req.get("content-type") || "");
 
 /* ---------- sisselogimine ---------- */
 const loginHits = new Map();
@@ -41,11 +49,29 @@ router.use((req, res, next) => {
     if (req.method === "GET") return res.redirect(303, "/haldus/login?next=" + encodeURIComponent(req.originalUrl));
     return res.status(401).send("Sessioon on aegunud. Logige uuesti sisse.");
   }
-  if (req.method === "POST" && req.body._csrf !== s.csrf) return res.status(403).send("Vorm on aegunud. Laadige leht uuesti.");
   req.s = s;
+  // Failivormide (multipart) CSRF kontrollitakse pärast faili lugemist (requireCsrf)
+  if (req.method === "POST") {
+    if (isMultipart(req) ? !UPLOAD_ROUTES.test(req.path) : req.body._csrf !== s.csrf) return res.status(403).send("Vorm on aegunud. Laadige leht uuesti.");
+  }
   next();
 });
-const adminOnly = (req, res, next) => (req.s.user.role === "admin" ? next() : res.status(403).send("Ainult administraatorile."));
+const requireCsrf = (req, res, next) => (req.body && req.body._csrf === req.s.csrf ? next() : res.status(403).send("Vorm on aegunud. Laadige leht uuesti."));
+const role = (...roles) => (req, res, next) => (roles.includes(req.s.user.role) ? next() : res.status(403).send("Sul ei ole selle vaate õigust."));
+const adminOnly = role("admin");
+
+/** Failide üleslaadimine halduses: lubatud laiendid, piirang seadetest. */
+function upload(field, allowed, maxCount) {
+  return (req, res, next) => {
+    const mb = Math.min(20, Math.max(1, Number(cms.settings().maxFileMB) || 20));
+    multer({ storage: multer.memoryStorage(), limits: { files: maxCount, fileSize: mb * 1048576, fieldSize: 100 * 1024 },
+      fileFilter: (rq, f, cb) => allowed.includes(files.ext(f.originalname)) ? cb(null, true) : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", f.fieldname))
+    }).array(field, maxCount)(req, res, err => {
+      if (err) { req.uploadError = err.code === "LIMIT_FILE_SIZE" ? `Fail on liiga suur (kuni ${mb} MB).` : err.code === "LIMIT_FILE_COUNT" ? "Liiga palju faile." : err.code === "LIMIT_UNEXPECTED_FILE" ? "Seda failitüüpi ei saa lisada." : "Faili ei õnnestunud lugeda."; req.files = []; }
+      next();
+    });
+  };
+}
 
 router.post("/logout", (req, res) => {
   cms.destroySession(req.s.token);
@@ -54,7 +80,10 @@ router.post("/logout", (req, res) => {
 });
 
 /* ---------- ülevaade ---------- */
-router.get("/", (req, res) => send(res, V.pageOverview(req.s, { newCount: visibleInquiries(req.s.user, { status: "Uus" }).length })));
+router.get("/", (req, res) => {
+  const hr = ["admin", "hr"].includes(req.s.user.role);
+  send(res, V.pageOverview(req.s, { newCount: visibleInquiries(req.s.user, { status: "Uus" }).length, newApps: hr ? careers.list().filter(a => a.status === "Uus").length : null }));
+});
 
 /* ---------- päringud ---------- */
 function canSee(user, rec) {
@@ -69,7 +98,6 @@ function loadInquiry(req, res, next) {
   if (!r || !canSee(req.s.user, r)) return res.status(404).send("Päringut ei leitud.");
   req.rec = r; next();
 }
-
 router.get("/paringud", (req, res) => {
   const status = inquiries.STATUSES.includes(req.query.status) ? req.query.status : "";
   const q = String(req.query.q || "").slice(0, 100);
@@ -82,17 +110,82 @@ router.get("/paringud/:id/failid/:fid", loadInquiry, (req, res) => {
   if (!p || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
   res.download(p, f.orig_name);
 });
-router.post("/paringud/:id/teavita", loadInquiry, async (req, res) => {
-  await inquiries.notify(req.rec.id);
-  res.redirect(303, `/haldus/paringud/${req.rec.id}`);
-});
+router.post("/paringud/:id/teavita", loadInquiry, async (req, res) => { await inquiries.notify(req.rec.id); res.redirect(303, `/haldus/paringud/${req.rec.id}`); });
 router.post("/paringud/:id/staatus", loadInquiry, (req, res) => {
   if (inquiries.STATUSES.includes(req.body.status)) inquiries.setStatus(req.rec.id, req.body.status);
   res.redirect(303, `/haldus/paringud/${req.rec.id}`);
 });
-router.post("/paringud/:id/kustuta", adminOnly, loadInquiry, (req, res) => {
-  inquiries.remove(req.rec.id);
-  res.redirect(303, "/haldus/paringud");
+router.post("/paringud/:id/kustuta", adminOnly, loadInquiry, (req, res) => { inquiries.remove(req.rec.id); res.redirect(303, "/haldus/paringud"); });
+
+/* ---------- kandideerimised ja töökuulutused (personal) ---------- */
+const hrOnly = role("admin", "hr");
+function loadApp(req, res, next) { const a = careers.get(req.params.id); if (!a) return res.status(404).send("Kandideerimist ei leitud."); req.app_ = a; next(); }
+router.get("/kandideerimised", hrOnly, (req, res) => send(res, V.pageApplications(req.s)));
+router.get("/kandideerimised/:id", hrOnly, loadApp, (req, res) => send(res, V.pageApplication(req.s, req.app_)));
+router.get("/kandideerimised/:id/failid/:fid", hrOnly, loadApp, (req, res) => {
+  const f = req.app_.files.find(x => String(x.id) === req.params.fid), p = f && careers.filePath(req.app_.id, f);
+  if (!p || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
+  res.download(p, f.orig_name);
+});
+router.post("/kandideerimised/:id/staatus", hrOnly, loadApp, (req, res) => { careers.setStatus(req.app_.id, req.body.status); res.redirect(303, `/haldus/kandideerimised/${req.app_.id}`); });
+router.post("/kandideerimised/:id/teavita", hrOnly, loadApp, async (req, res) => { await careers.notify(req.app_.id); res.redirect(303, `/haldus/kandideerimised/${req.app_.id}`); });
+router.post("/kandideerimised/:id/kustuta", hrOnly, loadApp, (req, res) => { careers.remove(req.app_.id); res.redirect(303, "/haldus/kandideerimised"); });
+
+router.get("/kuulutused", hrOnly, (req, res) => send(res, V.pageJobs(req.s, { edit: req.query.muuda ? careers.getJob(req.query.muuda) : null })));
+router.post("/kuulutused", hrOnly, (req, res) => {
+  const r = careers.saveJob(req.body, req.s.user.id);
+  if (r.error) return send(res, V.pageJobs(req.s, { edit: { ...req.body }, error: r.error }), 422);
+  res.redirect(303, "/haldus/kuulutused");
+});
+router.post("/kuulutused/:id/eemalda", hrOnly, (req, res) => { careers.deleteJob(req.params.id); res.redirect(303, "/haldus/kuulutused"); });
+
+/* ---------- referentsid ---------- */
+router.get("/referentsid", (req, res) => {
+  const open = req.query.ava === "new" ? (library.canNewRef(req.s.user) ? "new" : null) : req.query.ava && library.getRef(req.query.ava) ? req.query.ava : null;
+  send(res, V.pageRefsAdmin(req.s, { open }));
+});
+async function refPost(req, res) {
+  if (req.uploadError) return send(res, V.pageRefsAdmin(req.s, { open: req.params.id || "new", error: req.uploadError }), 422);
+  const out = await library.refAct(String(req.body.action || "save"), req.params.id || null, req.s.user, req.body, req.files, cms.notify);
+  if (out.error) return send(res, V.pageRefsAdmin(req.s, { open: out.id || req.params.id || "new", error: out.error }), 422);
+  res.redirect(303, `/haldus/referentsid?ava=${out.id}`);
+}
+router.post("/referentsid", upload("photos", files.IMAGE_EXT, 3), requireCsrf, refPost);
+router.post("/referentsid/:id", upload("photos", files.IMAGE_EXT, 3), requireCsrf, refPost);
+
+/* ---------- dokumendid ---------- */
+router.get("/dokumendid", (req, res) => send(res, V.pageDocs(req.s)));
+router.post("/dokumendid", role("admin", "lang"), upload("file", files.DOC_EXT, 1), requireCsrf, (req, res) => {
+  const err = req.uploadError || library.addDoc(req.body, (req.files || [])[0], req.s.user.id);
+  if (err) return send(res, V.pageDocs(req.s, { error: err }), 422);
+  res.redirect(303, "/haldus/dokumendid");
+});
+router.post("/dokumendid/:id/eemalda", role("admin", "lang"), (req, res) => { library.removeDoc(req.params.id); res.redirect(303, "/haldus/dokumendid"); });
+
+/* ---------- pildipank ---------- */
+const mediaRoles = role("admin", "lang", "pm");
+router.get("/pildipank", (req, res) => send(res, V.pageMedia(req.s, { notice: req.query.ok ? "Salvestatud." : "" })));
+router.post("/pildipank", mediaRoles, upload("images", files.IMAGE_EXT, 10), requireCsrf, (req, res) => {
+  if (req.uploadError) return send(res, V.pageMedia(req.s, { error: req.uploadError }), 422);
+  (req.files || []).forEach(f => library.addMedia(f, req.s.user.id));
+  res.redirect(303, "/haldus/pildipank?ok=1");
+});
+router.post("/pildipank/kohad", mediaRoles, (req, res) => { library.SLOTS.forEach(([k]) => library.setSlot(k, req.body["slot_" + k])); res.redirect(303, "/haldus/pildipank?ok=1"); });
+router.post("/pildipank/:id", mediaRoles, (req, res) => {
+  if (req.body.action === "delete") library.removeMedia(req.params.id);
+  else library.updateMedia(req.params.id, { alt: req.body.alt, subject: req.body.subject, author: req.body.author, rights: req.body.rights === "1", consent: req.body.consent === "1" });
+  res.redirect(303, "/haldus/pildipank?ok=1");
+});
+// eelvaated halduses (ka avaldamata failid)
+router.get("/failid/pilt/:id", (req, res) => {
+  const m = library.getMedia(req.params.id), p = m && files.fullPath("media", m.stored_name);
+  if (!p || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
+  res.type(m.mime || path.extname(p)).sendFile(p);
+});
+router.get("/failid/dokument/:id", (req, res) => {
+  const d = library.getDoc(req.params.id), p = d && files.fullPath("docs", d.stored_name);
+  if (!p || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
+  res.download(p, d.orig_name);
 });
 
 /* ---------- teenuslehed ---------- */
@@ -107,6 +200,13 @@ router.post("/teenused/:slug", async (req, res, next) => {
   if (err) return send(res, V.pageService(req.s, slug, { error: err }), 422);
   res.redirect(303, `/haldus/teenused/${slug}?ok=1`);
 });
+router.post("/teenused/:slug/en", async (req, res, next) => {
+  const slug = req.params.slug;
+  if (!cms.svc(slug)) return next();
+  const err = await cms.enAct(String(req.body.action || ""), slug, req.s.user, req.body);
+  if (err) return send(res, V.pageService(req.s, slug, { enMsg: err }), 422);
+  res.redirect(303, `/haldus/teenused/${slug}?ok=1`);
+});
 
 /* ---------- muu ---------- */
 router.get("/teavitused", (req, res) => send(res, V.pageNotifications(req.s)));
@@ -116,27 +216,39 @@ router.get("/statistika", (req, res) => send(res, V.pageStats(req.s)));
 
 router.get("/seaded", adminOnly, (req, res) => send(res, V.pageSettings(req.s, { notice: req.query.ok ? "Salvestatud." : "" })));
 router.post("/seaded", adminOnly, async (req, res) => {
-  const n = k => Math.max(0, Math.min(3650, parseInt(req.body[k], 10) || 0));
+  const n = (k, max = 3650) => Math.max(0, Math.min(max, parseInt(req.body[k], 10) || 0));
   const email = String(req.body.adminEmail || "").trim();
-  cms.saveSettings({ remindDays: n("remindDays"), escalateDays: n("escalateDays"), langSlaDays: n("langSlaDays"), retentionMonths: n("retentionMonths"),
+  cms.saveSettings({ remindDays: n("remindDays"), escalateDays: n("escalateDays"), langSlaDays: n("langSlaDays"), retentionMonths: n("retentionMonths", 600),
+    appRetentionMonths: n("appRetentionMonths", 600), maxFileMB: Math.min(20, Math.max(1, n("maxFileMB", 20) || 20)),
+    autoTranslate: req.body.autoTranslate === "1", autoPublishEn: req.body.autoPublishEn === "1",
     adminEmail: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "" });
-  for (const r of cms.allSvc()) {
-    if (`own_${r.slug}` in req.body) cms.setOwnership(r.slug, req.body[`own_${r.slug}`], Number(req.body[`int_${r.slug}`]), req.s.user.id);
-  }
   await cms.runReminders();
   res.redirect(303, "/haldus/seaded?ok=1");
 });
+router.get("/omanikud", adminOnly, (req, res) => send(res, V.pageOwners(req.s, { notice: req.query.ok ? "Salvestatud." : "" })));
+router.post("/omanikud", adminOnly, async (req, res) => {
+  for (const r of cms.allSvc()) if (`own_${r.slug}` in req.body) cms.setOwnership(r.slug, req.body[`own_${r.slug}`], Number(req.body[`int_${r.slug}`]), req.s.user.id);
+  await cms.runReminders();
+  res.redirect(303, "/haldus/omanikud?ok=1");
+});
 router.post("/kasutajad", adminOnly, (req, res) => {
   try {
-    const { id, name, role, email, password } = req.body;
-    if (id === "admin" && role !== "admin") throw new Error("Peakasutaja roll peab jääma administraatoriks.");
+    const { id, name, role: r, email, password } = req.body;
+    const uid = String(id || "").trim().toLowerCase();
+    if (uid === "admin" && r !== "admin") throw new Error("Peakasutaja roll peab jääma administraatoriks.");
     if (password && String(password).length < 10) throw new Error("Parool peab olema vähemalt 10 märki.");
-    cms.saveUser({ id: String(id || "").trim().toLowerCase(), name, role, email });
-    if (password) cms.setPassword(String(id).trim().toLowerCase(), String(password));
-    res.redirect(303, "/haldus/seaded?ok=1");
+    if (r !== "owner" && cms.allSvc().some(x => x.owner === uid)) throw new Error("Kasutaja on teenuse omanik. Määra enne teenustele uus omanik või jäta roll „Teenuse omanik“.");
+    cms.saveUser({ id: uid, name: ES.nameCase(name), role: r, email });
+    if (password) cms.setPassword(uid, String(password));
+    res.redirect(303, "/haldus/omanikud?ok=1");
   } catch (e) {
-    send(res, V.pageSettings(req.s, { error: e.message }), 422);
+    send(res, V.pageOwners(req.s, { error: e.message }), 422);
   }
+});
+router.post("/kasutajad/:id/eemalda", adminOnly, (req, res) => {
+  const err = cms.deleteUser(req.params.id, req.s.user.id);
+  if (err) return send(res, V.pageOwners(req.s, { error: err }), 422);
+  res.redirect(303, "/haldus/omanikud?ok=1");
 });
 
 router.get("/parool", (req, res) => send(res, V.pagePassword(req.s)));

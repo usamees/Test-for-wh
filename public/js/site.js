@@ -1,10 +1,15 @@
-/* Üldine: mobiilimenüü ja otsing. */
+/* Üldine: mobiilimenüü, otsing, klientide kaart, teekondade eesmärgid, vanad #-aadressid. */
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let lastFocus = null;
 
+  // ülariba ja päis on koos külmutatud: päise nihe = ülariba kõrgus
+  const toph = () => { const t = $(".top"); if (t) document.documentElement.style.setProperty("--toph", t.offsetHeight + "px"); };
+  toph(); window.addEventListener("resize", toph); window.addEventListener("load", toph);
+
+  /* ---------- menüü ---------- */
   function closeMenu() {
     const m = $("#menu"); if (!m) return;
     m.classList.remove("open");
@@ -17,6 +22,7 @@
     const first = $("#menu a"); if (first) first.focus();
   }
 
+  /* ---------- otsing ---------- */
   let index = null;
   async function openSearch() {
     lastFocus = document.activeElement;
@@ -27,9 +33,7 @@
     el.addEventListener("click", e => { if (e.target === el) close(); });
     el.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     $("#sq").focus();
-    if (!index) {
-      try { index = await (await fetch("/api/otsing.json")).json(); } catch (e) { index = []; }
-    }
+    if (!index) { try { index = await (await fetch("/api/otsing.json")).json(); } catch (e) { index = []; } }
     const draw = v => {
       const n = v.toLowerCase().trim();
       const hits = n ? index.filter(i => i.x.toLowerCase().includes(n)) : index;
@@ -45,14 +49,66 @@
     else if (a === "menu-close") closeMenu();
     else if (a === "search") openSearch();
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenu(); clHide(true); } });
 
-  // Prototüübi vanad #-aadressid → päris aadressid
+  /* ---------- teekondade eesmärgid: kõned ja e-kirjad (ilma isikuandmeteta) ---------- */
+  const hot = ($(".top .hot") || {}).getAttribute ? $(".top .hot").getAttribute("href").replace(/\s/g, "") : "";
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a || location.pathname.startsWith("/haldus")) return;
+    const h = a.getAttribute("href"); let k = null;
+    if (h.startsWith("tel:")) k = h.replace(/\s/g, "") === hot ? "kõne_24/7" : "kõne_muu";
+    else if (h.startsWith("mailto:")) k = "e-kiri";
+    if (k && navigator.sendBeacon) { try { navigator.sendBeacon("/api/goal", new Blob([JSON.stringify({ k })], { type: "application/json" })); } catch (err) { /* pole kriitiline */ } }
+  }, true);
+
+  /* ---------- „Meid usaldavad“: kliendi kaart ---------- */
+  let CLIENTS = [];
+  try { const d = $("#es-clients"); if (d) CLIENTS = JSON.parse(d.textContent); } catch (e) { CLIENTS = []; }
+  let CL_OPEN = null, CL_T = null;
+  function clShow(btn) {
+    clearTimeout(CL_T); const c = CLIENTS[+btn.dataset.cl]; if (!c) return;
+    let pop = $("#clpop"); if (!pop) { pop = document.createElement("div"); pop.id = "clpop"; pop.className = "clpop"; pop.setAttribute("role", "tooltip"); pop.hidden = true; document.body.appendChild(pop); }
+    document.querySelectorAll(".cl[aria-expanded=true]").forEach(b => b.setAttribute("aria-expanded", "false"));
+    btn.setAttribute("aria-expanded", "true"); CL_OPEN = btn;
+    const top = c.top, url = "/tehtud-tood?klient=" + encodeURIComponent(c.name);
+    pop.classList.toggle("has", !!top);
+    pop.innerHTML = top
+      ? `<div class="rimg" style="background-image:url('${esc(top.photo)}')">${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft">${esc(top.figText)}</span>
+        <div class="rtags">${top.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div><a href="${url}">Vaata ${c.count} tööd →</a></div>`
+      : `<div class="lg"><span class="ph0">Logo lisatakse<br>kliendi loal</span></div><div class="bd"><b>${esc(c.name)}</b><a href="/tehtud-tood">Vaata tehtud töid →</a></div>`;
+    pop.hidden = false;
+    const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = r.left + r.width / 2 - pw / 2 + scrollX; left = Math.max(scrollX + 12, Math.min(left, scrollX + document.documentElement.clientWidth - pw - 12));
+    const above = r.top - ph - 14 > 130;
+    pop.classList.toggle("below", !above);
+    pop.style.left = left + "px"; pop.style.top = (above ? r.top + scrollY - ph - 12 : r.bottom + scrollY + 12) + "px";
+    pop.style.setProperty("--ax", (r.left + r.width / 2 + scrollX - left) + "px");
+  }
+  function clHide(now) {
+    const go = () => { const p = $("#clpop"); if (p) p.hidden = true; document.querySelectorAll(".cl[aria-expanded=true]").forEach(b => b.setAttribute("aria-expanded", "false")); CL_OPEN = null; };
+    clearTimeout(CL_T); if (now) go(); else CL_T = setTimeout(go, 160);
+  }
+  if (CLIENTS.length) {
+    document.addEventListener("mouseover", e => { const b = e.target.closest && e.target.closest(".cl"); if (b) clShow(b); else if (e.target.closest && e.target.closest("#clpop")) clearTimeout(CL_T); });
+    document.addEventListener("mouseout", e => { if (e.target.closest && (e.target.closest(".cl") || e.target.closest("#clpop"))) clHide(false); });
+    document.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest(".cl"); if (b) clShow(b); });
+    // puutekraanil: esimene puudutus avab kaardi, teine viib lehele
+    document.addEventListener("click", e => {
+      const b = e.target.closest(".cl"); if (b && CL_OPEN !== b && matchMedia("(hover: none)").matches) { e.preventDefault(); clShow(b); return; }
+      if (!e.target.closest("#clpop") && !b) clHide(true);
+    });
+    window.addEventListener("resize", () => clHide(true));
+  }
+
+  /* ---------- prototüübi vanad #-aadressid → päris aadressid ---------- */
   function legacyHash() {
     const h = location.pathname === "/" && location.hash.slice(1);
     if (!h) return;
-    const map = { avaleht: "/", teenused: "/teenused", ettevottest: "/ettevottest", kontakt: "/kontakt", karjaar: "/karjaar", "tehtud-tood": "/tehtud-tood", paring: "/paring", haldus: "/haldus" };
-    const to = map[h] || (h.startsWith("teenus-") && "/teenused/" + h.slice(7)) || (h.startsWith("paring-") && "/paring/" + h.slice(7)) || null;
+    const map = { avaleht: "/", teenused: "/teenused", ettevottest: "/ettevottest", padevused: "/padevused", ohutus: "/ohutus", kontakt: "/kontakt", karjaar: "/karjaar", "tehtud-tood": "/tehtud-tood", paring: "/paring", haldus: "/haldus",
+      en: "/en", "en-services": "/en/services", "en-about": "/en/about", "en-contact": "/en/contact", "en-quote": "/en/quote" };
+    const pre = [["teenus-", "/teenused/"], ["paring-", "/paring/"], ["referents-", "/tehtud-tood/"], ["en-service-", "/en/services/"], ["en-quote-", "/en/quote/"]];
+    let to = map[h] || null;
+    if (!to) for (const [p, u] of pre) if (h.startsWith(p)) { to = u + h.slice(p.length); break; }
     if (to && to !== "/") location.replace(to);
   }
   legacyHash();

@@ -77,7 +77,85 @@ CREATE TABLE IF NOT EXISTS notifications (
   state TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS goals (k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  location TEXT NOT NULL DEFAULT '',
+  type TEXT NOT NULL DEFAULT '',
+  deadline TEXT NOT NULL,
+  descr TEXT NOT NULL DEFAULT '',
+  created TEXT NOT NULL,
+  by_user TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applications (
+  id TEXT PRIMARY KEY,
+  idem_key TEXT UNIQUE,
+  created_at TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  role TEXT NOT NULL,
+  msg TEXT NOT NULL DEFAULT '',
+  video_link TEXT NOT NULL DEFAULT '',
+  keep INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Uus',
+  notify_state TEXT NOT NULL DEFAULT 'ootel',
+  notify_log TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS application_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  orig_name TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT
+);
+CREATE TABLE IF NOT EXISTS refs (
+  id TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created TEXT NOT NULL,
+  by_user TEXT NOT NULL,
+  pub_at TEXT,
+  deadline TEXT
+);
+CREATE TABLE IF NOT EXISTS docs (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  cat TEXT NOT NULL,
+  valid_until TEXT,
+  orig_name TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT,
+  by_user TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media (
+  id TEXT PRIMARY KEY,
+  orig_name TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT,
+  alt TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '',
+  rights INTEGER NOT NULL DEFAULT 0,
+  consent INTEGER NOT NULL DEFAULT 0,
+  ref_id TEXT,
+  by_user TEXT NOT NULL,
+  at TEXT NOT NULL
+);
 `;
+
+// Veerud, mis lisandusid pärast esimest versiooni (olemasolev andmebaas uuendatakse käivitamisel)
+const MIGRATIONS = [
+  ["cms_services", "live", "INTEGER NOT NULL DEFAULT 1"],
+  ["cms_services", "en", "TEXT"]
+];
 
 let db = null;
 
@@ -89,6 +167,10 @@ function open(file) {
   db = new DatabaseSync(target);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  for (const [t, col, def] of MIGRATIONS) {
+    const cols = db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+    if (!cols.includes(col)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
+  }
   return db;
 }
 

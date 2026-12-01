@@ -33,18 +33,24 @@ function prepare(input) {
   const a = input.answers && typeof input.answers === "object" ? { ...input.answers } : {};
   for (const k of Object.keys(a)) { if (typeof a[k] === "string") a[k] = a[k].trim(); if (a[k] === "") delete a[k]; }
   const c = {
-    name: String(input.contact?.name || "").trim(), company: String(input.contact?.company || "").trim(),
+    name: ES.nameCase(input.contact?.name || ""), company: String(input.contact?.company || "").trim(),
     email: String(input.contact?.email || "").trim(), phone: String(input.contact?.phone || "").trim(),
     pref: input.contact?.pref === "tel" ? "tel" : "email", consent: input.contact?.consent === true
   };
-  if (!(svc === "abi" || ES.SVC[svc])) return { errors: { svc: "Valige teenus." } };
+  const lang = input.lang === "en" ? "en" : "et";
+  if (!(svc === "abi" || (ES.SVC[svc] && ES.SERVICES.includes(ES.SVC[svc])))) return { errors: { svc: ES.tr(lang, "Valige teenus.", "errSvc") } };
   ES.prune(svc, a);
-  const errors = ES.validateAll(svc, a, c);
+  if (clientTypeIsPrivate(a)) c.company = "";
+  const errors = ES.validateAll(svc, a, c, lang);
   if (Object.keys(errors).length) return { errors };
   const from = typeof input.from === "string" ? input.from.slice(0, 120) : "üldvorm";
-  const payload = ES.buildPayload({ svc, a, c, key: null, from, files: (input.fileNames || []) });
+  const payload = { ...ES.buildPayload({ svc, a, c, key: null, from, files: (input.fileNames || []) }), lang };
   return { payload };
 }
+
+const clientTypeIsPrivate = a => ES.clientType(a) === "private";
+/** Teekonna eesmärk päringu liigi järgi (statistika, ilma isikuandmeteta). */
+const goalKey = slug => slug === "abi" ? "üldpäring" : ES.SVC[slug].group === "ehitus" ? "müügipäring" : "käidupäring";
 
 /** Salvestab päringu. Sama idempotentsusvõtmega korduv saatmine tagastab olemasoleva päringu. */
 function create(payload, idemKey, files = []) {
@@ -166,5 +172,5 @@ function funnel() { return db.get().prepare("SELECT k, n FROM funnel ORDER BY k"
 
 function baseUrl() { return (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, ""); }
 
-module.exports = { prepare, create, get, list, notify, confirmToCustomer, setStatus, remove, purgeOld, filePath, funnelStep, funnel,
+module.exports = { goalKey, prepare, create, get, list, notify, confirmToCustomer, setStatus, remove, purgeOld, filePath, funnelStep, funnel,
   STATUSES, MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT, fileAllowed, baseUrl };

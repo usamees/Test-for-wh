@@ -8,24 +8,27 @@ const db = require("./db");
 const mailer = require("./mailer");
 const ES = require("./data");
 
-const ROLE_L = { admin: "Administraator", owner: "Teenuse omanik", lang: "Keeletoimetaja" };
-const STATE_L = { avaldatud: "Avaldatud", mustand: "Mustand", keel: "Keelekontrollis", tagasi: "Tagasi omanikule" };
-const FIELD_L = { name: "Teenuse nimi", lead: "Sissejuhatus", problem: "Millise probleemi lahendab", note: "Lisamärkus", forWho: "Kellele", includes: "Mida teeme", order: "Kuidas tellimine käib", facts: "Eelised", related: "Sageli tellitakse koos", contact: "Kontaktisik" };
+const ROLE_L = { admin: "Peaadministraator", owner: "Teenuse omanik", lang: "Turundus (kinnitaja)", hr: "Personalijuht", pm: "Projektijuht", sales: "Müügijuht" };
+const STATE_L = { avaldatud: "Avaldatud", mustand: "Mustand", keel: "Turunduse kontrollis", tagasi: "Tagasi omanikule" };
+const FIELD_L = { name: "Teenuse nimi", lead: "Sissejuhatus", problem: "Millise probleemi lahendab", note: "Lisamärkus", forWho: "Kellele", includes: "Mida teeme", notIncluded: "Mida me ei tee", duration: "Kui kaua töö võtab", order: "Kuidas tellimine käib", facts: "Eelised", related: "Sageli tellitakse koos", contact: "Kontaktisik" };
 const FIELDS = ES.CONTENT_FIELDS;
-const DEFAULT_SETTINGS = { remindDays: 14, escalateDays: 7, langSlaDays: 3, adminEmail: "", retentionMonths: 24 };
+const DEFAULT_SETTINGS = { remindDays: 14, escalateDays: 7, langSlaDays: 3, adminEmail: "", retentionMonths: 24, appRetentionMonths: 6, maxFileMB: 20, autoTranslate: true, autoPublishEn: false };
 
 const SEED_USERS = [
-  { id: "admin", name: "Administraator", role: "admin", email: "" },
+  { id: "admin", name: "Peaadministraator", role: "admin", email: "" },
   { id: "vaido", name: "Vaido Sooäär", role: "owner", email: "vaido@eservice.ee" },
   { id: "indrek", name: "Indrek Lillemäe", role: "owner", email: "indrek.lillemae@eservice.ee" },
   { id: "jaan", name: "Jaan Räni", role: "owner", email: "solar@eservice.ee" },
   { id: "evgeny", name: "Evgeny Emeliyanov", role: "owner", email: "evgeny@eservice.ee" },
   { id: "ahti", name: "Ahti Sillat", role: "owner", email: "ahti@eservice.ee" },
   { id: "priit", name: "Priit Paltmann", role: "owner", email: "priit.paltmann@eservice.ee" },
-  { id: "keel", name: "Keeletoimetaja", role: "lang", email: "" }
+  { id: "keel", name: "Turundus", role: "lang", email: "" },
+  { id: "hr", name: "Kristina Straukaite", role: "hr", email: "cv@eservice.ee" },
+  { id: "pavel", name: "Pavel Maltsev", role: "pm", email: "pavel@eservice.ee" },
+  { id: "madis", name: "Madis Hunt", role: "sales", email: "madis.hunt@eservice.ee" }
 ];
 const SEED_OWNERS = { elektritood: ["vaido", 6], projekteerimine: ["indrek", 12], paikesejaamad: ["jaan", 6], akusysteemid: ["jaan", 6],
-  autolaadijad: [null, 6], "kait-ja-hooldus": ["evgeny", 12], jarelevaataja: ["evgeny", 12], mootelabor: ["ahti", 6], raamlepingud: ["priit", 12] };
+  autolaadijad: [null, 6], "kait-ja-hooldus": ["evgeny", 12], jarelevaataja: ["evgeny", 12], mootelabor: ["ahti", 6], raamlepingud: ["priit", 12], rikketood: ["evgeny", 6], tuulepargid: ["evgeny", 6] };
 
 const clone = x => JSON.parse(JSON.stringify(x));
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Tallinn" }); // YYYY-MM-DD
@@ -96,13 +99,26 @@ function seed() {
     const pw = process.env.ADMIN_PASSWORD || (generated = crypto.randomBytes(9).toString("base64url"));
     setPassword("admin", pw);
   }
+  // vana nimetus „Keeletoimetaja“ → „Turundus“ (prototüübi uus roll)
+  d.prepare("UPDATE users SET name = 'Turundus' WHERE id = 'keel' AND name = 'Keeletoimetaja'").run();
+  d.prepare("UPDATE users SET name = 'Peaadministraator' WHERE id = 'admin' AND name = 'Administraator'").run();
   const t = today();
-  for (const s of ES.SERVICES) {
-    if (d.prepare("SELECT 1 FROM cms_services WHERE slug = ?").get(s.slug)) continue;
-    const [owner, interval] = SEED_OWNERS[s.slug] || [null, 6];
-    d.prepare(`INSERT INTO cms_services (slug, published, owner, interval_months, last_reviewed) VALUES (?, ?, ?, ?, ?)`)
-      .run(s.slug, JSON.stringify(ES.DEFAULTS[s.slug]), owner, interval, t);
-    d.prepare("INSERT INTO cms_history (slug, at, by_user, act) VALUES (?, ?, ?, ?)").run(s.slug, t, "admin", "Algandmed avaldatud (prototüübi sisu)");
+  for (const s of ES.ALL_SERVICES) {
+    const row = d.prepare("SELECT * FROM cms_services WHERE slug = ?").get(s.slug);
+    if (!row) {
+      const [owner, interval] = SEED_OWNERS[s.slug] || [null, 6];
+      const pub = ES.DEFAULTS[s.slug];
+      d.prepare(`INSERT INTO cms_services (slug, published, owner, interval_months, last_reviewed, en) VALUES (?, ?, ?, ?, ?, ?)`)
+        .run(s.slug, JSON.stringify(pub), owner, interval, t, JSON.stringify(enSeed(s.slug, pub)));
+      d.prepare("INSERT INTO cms_history (slug, at, by_user, act) VALUES (?, ?, ?, ?)").run(s.slug, t, "admin", "Algandmed avaldatud (prototüübi sisu)");
+      continue;
+    }
+    // esimese versiooni andmed: uued väljad ja ingliskeelne algsisu
+    const pub = JSON.parse(row.published); let changed = false;
+    if (!Array.isArray(pub.notIncluded)) { pub.notIncluded = []; changed = true; }
+    if (typeof pub.duration !== "string") { pub.duration = ""; changed = true; }
+    if (changed) d.prepare("UPDATE cms_services SET published = ? WHERE slug = ?").run(JSON.stringify(pub), s.slug);
+    if (!row.en) d.prepare("UPDATE cms_services SET en = ? WHERE slug = ?").run(JSON.stringify(enSeed(s.slug, pub)), s.slug);
   }
   applyPublished();
   return generated;
@@ -111,13 +127,14 @@ function seed() {
 /* ---------- teenuse kirje ---------- */
 function rowToSvc(r) {
   return { slug: r.slug, published: JSON.parse(r.published), draft: r.draft ? JSON.parse(r.draft) : null, state: r.state, owner: r.owner,
-    interval: r.interval_months, lastReviewed: r.last_reviewed, version: r.version, comment: r.comment, submittedAt: r.submitted_at };
+    interval: r.interval_months, lastReviewed: r.last_reviewed, version: r.version, comment: r.comment, submittedAt: r.submitted_at,
+    live: r.live !== 0, en: r.en ? JSON.parse(r.en) : enSeed(r.slug, JSON.parse(r.published)) };
 }
 function svc(slug) { const r = db.get().prepare("SELECT * FROM cms_services WHERE slug = ?").get(slug); return r ? rowToSvc(r) : null; }
-function allSvc() { return ES.SERVICES.map(s => svc(s.slug)).filter(Boolean); }
+function allSvc() { return ES.ALL_SERVICES.map(s => svc(s.slug)).filter(Boolean); }
 function saveSvc(r) {
-  db.get().prepare(`UPDATE cms_services SET published = ?, draft = ?, state = ?, owner = ?, interval_months = ?, last_reviewed = ?, version = ?, comment = ?, submitted_at = ? WHERE slug = ?`)
-    .run(JSON.stringify(r.published), r.draft ? JSON.stringify(r.draft) : null, r.state, r.owner, r.interval, r.lastReviewed, r.version, r.comment || "", r.submittedAt, r.slug);
+  db.get().prepare(`UPDATE cms_services SET published = ?, draft = ?, state = ?, owner = ?, interval_months = ?, last_reviewed = ?, version = ?, comment = ?, submitted_at = ?, live = ?, en = ? WHERE slug = ?`)
+    .run(JSON.stringify(r.published), r.draft ? JSON.stringify(r.draft) : null, r.state, r.owner, r.interval, r.lastReviewed, r.version, r.comment || "", r.submittedAt, r.live === false ? 0 : 1, JSON.stringify(r.en), r.slug);
 }
 function history(slug) {
   const rows = slug ? db.get().prepare("SELECT * FROM cms_history WHERE slug = ? ORDER BY id DESC").all(slug)
@@ -128,9 +145,9 @@ function log(slug, by, act) { db.get().prepare("INSERT INTO cms_history (slug, a
 
 /** Avalik leht näitab ainult avaldatud versiooni. */
 function applyPublished() {
-  const map = {};
-  for (const r of db.get().prepare("SELECT slug, published FROM cms_services").all()) map[r.slug] = JSON.parse(r.published);
-  ES.applyContent(map);
+  const map = {}, live = {};
+  for (const r of db.get().prepare("SELECT slug, published, live FROM cms_services").all()) { map[r.slug] = JSON.parse(r.published); live[r.slug] = r.live !== 0; }
+  ES.applyContent(map, live);
 }
 
 function nextReview(r) { return addM(r.lastReviewed, r.interval); }
@@ -168,9 +185,10 @@ async function notify(key, toIds, subject, body) {
 }
 
 async function runReminders(now = today()) {
+  await require("./library").runRefReminders(notify);
   const st = settings();
-  for (const s of ES.SERVICES) {
-    const r = svc(s.slug); if (!r) continue;
+  for (const s of ES.ALL_SERVICES) {
+    const r = svc(s.slug); if (!r || !r.live) continue;
     const name = r.published.name, due = nextReview(r), d = days(now, due);
     const to = r.owner ? [r.owner] : ["admin"];
     if (!r.owner) await notify(`${s.slug}|noowner`, ["admin"], `Teenusel „${name}“ puudub omanik`, "Määrake teenusele omanik, kes vastutab sisu ja ülevaatuse eest.");
@@ -198,7 +216,7 @@ const pairsTo = v => linesTo(v).map(l => { const [a, ...b] = l.split("|"); retur
 function readEditor(d, body, langOnly, slug) {
   const n = clone(d), v = k => String(body["ed_" + k] ?? "");
   n.name = v("name").trim(); n.lead = v("lead").trim(); n.problem = v("problem").trim(); n.note = v("note").trim();
-  n.forWho = linesTo(v("forWho")); n.includes = linesTo(v("includes")); n.order = pairsTo(v("order"));
+  n.forWho = linesTo(v("forWho")); n.includes = linesTo(v("includes")); n.notIncluded = linesTo(v("notIncluded")); n.duration = v("duration").trim(); n.order = pairsTo(v("order"));
   const f = pairsTo(v("facts")); n.facts = d.facts.map((x, i) => f[i] ? [x[0], f[i][0], f[i][1]] : x);
   const checked = langOnly ? d.related.map(x => x[0]) : [].concat(body.rel || []).filter(s => ES.SVC[s] && s !== slug);
   const why = s => String(body["relwhy_" + s] ?? (d.related.find(x => x[0] === s) || [])[1] ?? "").trim();
@@ -248,7 +266,9 @@ async function act(action, slug, user, body = {}) {
       if (!can.lang(user, r)) return deny;
       r.draft = readEditor(r.draft, body, true, slug); r.published = clone(r.draft); r.draft = null; r.state = "avaldatud";
       r.version++; r.lastReviewed = today(); r.submittedAt = null; log(slug, user.id, `Keelekontroll tehtud, avaldatud versioon ${r.version}`);
+      if (!r.live) r.live = true;
       saveSvc(r); applyPublished();
+      enPending = enOnEtPublished(slug).catch(e => console.error("EN tõlke viga", e));
       await notify(`${slug}|pub|${r.version}`, [r.owner || "admin"], `Avaldatud: „${r.published.name}“`, `Teenuse leht on keelekontrolli läbinud ja avaldatud (versioon ${r.version}). Järgmine ülevaatus ${fmt(nextReview(r))}.`);
       return null;
     case "reject": {
@@ -270,6 +290,7 @@ function myTasks(user) {
   const out = [];
   for (const r of allSvc()) {
     const rs = reviewStatus(r), name = r.published.name;
+    if (user.role === "lang" && r.live && r.en.state !== "ok") out.push([r.slug, name, "Ingliskeelne tõlge vajab ülevaatust", "wait"]);
     if ((user.role === "lang" || user.role === "admin") && r.state === "keel") out.push([r.slug, name, `Keelekontroll ootab alates ${fmt(r.submittedAt)}`, "wait"]);
     if ((user.id === r.owner || (user.role === "admin" && !r.owner)) && r.state === "tagasi") out.push([r.slug, name, "Tagasi parandamiseks: " + r.comment, "bad"]);
     if (user.id === r.owner && r.state === "mustand") out.push([r.slug, name, "Pooleli mustand", "wait"]);
@@ -283,11 +304,121 @@ function setOwnership(slug, owner, interval, by) {
   const r = svc(slug); if (!r) return;
   const o = owner || null;
   if (o && !getUser(o)) return;
-  if (o !== r.owner) { r.owner = o; log(slug, by, "Omanikuks määrati " + userName(o)); }
+  if (o !== r.owner) {
+    r.owner = o; log(slug, by, "Omanikuks määrati " + userName(o));
+    if (o) notify(`${slug}|own|${o}|${today()}`, [o], `Sind määrati teenuse omanikuks: „${r.published.name}“`, `Vastutad teenuse lehe sisu ja ülevaatuse eest. Järgmine ülevaatus ${fmt(nextReview(r))}.`).catch(() => {});
+  }
   if ([3, 6, 12].includes(interval) && interval !== r.interval) { r.interval = interval; log(slug, by, `Ülevaatuse intervall: ${interval} kuud`); }
   saveSvc(r);
 }
 
+/* ---------- ingliskeelne versioon ---------- */
+// Iga teenuse `en`: { pub, work, src, edited, sugg, stale, state, at }
+//   pub = avaldatud tõlge, work = töökoopia, src = eestikeelse välja räsi tõlkimise hetkel,
+//   edited = käsitsi parandatud väljad (masintõlge neid üle ei kirjuta, pakub ettepaneku), stale = muutunud väljad.
+const TR_FIELDS = ["name", "lead", "problem", "note", "forWho", "includes", "notIncluded", "order", "duration", "facts", "related", "role"];
+const TR_L = f => f === "role" ? "Kontaktisiku ametinimetus" : FIELD_L[f];
+const hsh = v => crypto.createHash("sha1").update(JSON.stringify(v ?? "")).digest("hex").slice(0, 12);
+function etVal(pub, f) {
+  return f === "role" ? pub.contact.role : f === "facts" ? pub.facts.map(x => [x[1], x[2]]) : f === "related" ? (pub.related || []).map(x => [x[0], x[1]]) : pub[f] ?? "";
+}
+function enSeed(slug, pub) {
+  const e = ES.EN_SEED[slug];
+  const src = {}; TR_FIELDS.forEach(f => { src[f] = hsh(etVal(pub, f)); });
+  if (!e) return { pub: null, work: null, src: {}, edited: {}, sugg: {}, stale: [], state: "missing", at: null };
+  const w = { name: e.name, lead: e.lead, problem: e.problem, note: e.note || "", forWho: e.forWho, includes: e.includes, notIncluded: [], order: e.order, duration: "",
+    facts: e.facts.map(x => [x[0], x[1]]), related: (pub.related || []).map(([sl, why]) => [sl, ES.REL_EN[why] || why]), role: e.role };
+  return { pub: clone(w), work: w, src, edited: {}, sugg: {}, stale: [], state: "ok", at: null };
+}
+const toTxt = (f, v) => f === "facts" || f === "order" ? (v || []).map(x => x.join(" | ")).join("\n") : f === "related" ? (v || []).map(x => x[1]).join("\n") : Array.isArray(v) ? v.join("\n") : (v || "");
+const fromTxt = (f, txt, prev) => f === "facts" || f === "order" ? linesTo(txt).map(l => { const [a, ...b] = l.split("|"); return [a.trim(), b.join("|").trim()]; })
+  : f === "related" ? (prev || []).map((x, i) => [x[0], (linesTo(txt)[i] || "").trim()]) : Array.isArray(prev) ? linesTo(txt) : String(txt).trim();
+let enPending = null;
+/** Pärast eestikeelse lehe avaldamist: märgi muutunud väljad, tõlgi automaatselt (kui lubatud) ja teavita turundust. */
+async function enOnEtPublished(slug) {
+  const translate = require("./translate");
+  const r = svc(slug), en = r.en, st = settings();
+  const changed = TR_FIELDS.filter(f => hsh(etVal(r.published, f)) !== en.src[f]);
+  if (!changed.length && en.pub) return;
+  if (!en.work) { en.work = {}; TR_FIELDS.forEach(f => { en.work[f] = f === "facts" ? r.published.facts.map(() => ["", ""]) : Array.isArray(etVal(r.published, f)) ? [] : ""; }); }
+  const todo = en.pub ? changed : TR_FIELDS;
+  en.stale = [...new Set([...(en.stale || []), ...todo])]; en.state = "review";
+  let ok = false;
+  if (st.autoTranslate && translate.available()) {
+    try {
+      const src = {}; todo.forEach(f => { src[f] = etVal(r.published, f); });
+      const out = await translate.translate(src);
+      todo.forEach(f => { if (out[f] === undefined) return; if (en.edited[f]) en.sugg[f] = out[f]; else en.work[f] = out[f]; en.src[f] = hsh(etVal(r.published, f)); });
+      en.stale = en.stale.filter(f => !todo.includes(f) || en.edited[f]); en.at = new Date().toISOString(); ok = true;
+      log(slug, "admin", `EN: automaattõlge tehtud (${todo.length} välja)`);
+    } catch (e) { log(slug, "admin", "EN: automaattõlge ebaõnnestus – " + e.message); }
+  }
+  const conflicts = todo.filter(f => en.edited[f]);
+  const cur = svc(slug); cur.en = en;
+  if (ok && st.autoPublishEn && !conflicts.length) { en.pub = clone(en.work); en.state = "ok"; en.stale = []; log(slug, "admin", "EN: avaldatud automaatselt"); saveSvc(cur); return; }
+  saveSvc(cur);
+  await notify(`${slug}|en|${cur.version}`, langUsers(), `EN tõlge vajab ülevaatust: „${cur.published.name}“`, conflicts.length
+    ? `Eestikeelne tekst muutus väljadel, mida oli käsitsi parandatud: ${conflicts.map(TR_L).join(", ")}. Varasem parandus on alles, uus masintõlge on ettepanekuna kõrval.`
+    : `Eestikeelne leht muutus (${todo.map(TR_L).join(", ")}). Vaata tõlge üle ja avalda.`);
+}
+/** Halduse EN tegevused: save | auto | pub | usesugg:<väli>. Tagastab veateate või null. */
+async function enAct(action, slug, user, body = {}) {
+  if (!(user.role === "lang" || user.role === "admin")) return "Tõlget saab muuta ja avaldada turundus.";
+  const r = svc(slug); if (!r) return "Teenust ei leitud."; const en = r.en;
+  if (!en.work) { en.work = {}; TR_FIELDS.forEach(f => { en.work[f] = f === "facts" ? r.published.facts.map(() => ["", ""]) : Array.isArray(etVal(r.published, f)) ? [] : ""; }); }
+  const [k, f] = String(action).split(":");
+  if (k === "usesugg" && TR_FIELDS.includes(f) && en.sugg[f] !== undefined) {
+    en.work[f] = en.sugg[f]; delete en.sugg[f]; en.edited[f] = false; en.stale = (en.stale || []).filter(x => x !== f); en.src[f] = hsh(etVal(r.published, f));
+    saveSvc(r); return null;
+  }
+  // loe vormi väljad töökoopiasse; käsitsi muudetud väli märgitakse parandatuks
+  for (const fld of TR_FIELDS) {
+    if (body["tr_" + fld] === undefined) continue;
+    const nv = fromTxt(fld, body["tr_" + fld], en.work[fld] ?? etVal(r.published, fld));
+    if (JSON.stringify(nv) !== JSON.stringify(en.work[fld])) { en.work[fld] = nv; en.edited[fld] = true; en.stale = (en.stale || []).filter(x => x !== fld); en.src[fld] = hsh(etVal(r.published, fld)); delete en.sugg[fld]; }
+  }
+  if (k === "save") { log(slug, user.id, "EN: tõlge salvestatud"); saveSvc(r); return null; }
+  if (k === "auto") {
+    const translate = require("./translate");
+    if (!translate.available()) { saveSvc(r); return "Automaattõlge pole seadistatud (serveril puudub ANTHROPIC_API_KEY). Sisesta tõlge käsitsi."; }
+    const todo = en.pub && (en.stale || []).length ? en.stale.slice() : TR_FIELDS.slice();
+    try {
+      const src = {}; todo.forEach(x => { src[x] = etVal(r.published, x); });
+      const out = await translate.translate(src);
+      todo.forEach(x => { if (out[x] === undefined) return; if (en.edited[x]) en.sugg[x] = out[x]; else en.work[x] = out[x]; en.src[x] = hsh(etVal(r.published, x)); });
+      en.stale = (en.stale || []).filter(x => en.edited[x] && todo.includes(x)); en.state = "review"; en.at = new Date().toISOString();
+      log(slug, user.id, `EN: automaattõlge (${todo.length} välja)`); saveSvc(r); return null;
+    } catch (e) { saveSvc(r); return "Tõlge ebaõnnestus: " + e.message; }
+  }
+  if (k === "pub") {
+    const empty = ["name", "lead", "problem"].filter(x => !String(en.work[x] || "").trim());
+    if (empty.length) { saveSvc(r); return "Tõlgi enne avaldamist: " + empty.map(TR_L).join(", "); }
+    en.pub = clone(en.work); en.state = "ok"; en.stale = []; en.sugg = {}; log(slug, user.id, "EN: tõlge üle vaadatud ja avaldatud"); saveSvc(r); return null;
+  }
+  return "Tundmatu tegevus.";
+}
+/** Avaliku ingliskeelse lehe objekt (või null, kui tõlge pole avaldatud). */
+function enObj(slug) {
+  const s = ES.SVC[slug], r = svc(slug); if (!s || !r || !r.live || !r.en.pub) return null;
+  const e = r.en.pub, p = r.published;
+  return { ...s, ...e, slug, icon: s.icon, group: s.group, notIncluded: e.notIncluded || [], duration: e.duration || "", note: e.note || "",
+    facts: p.facts.map((x, i) => [x[0], (e.facts[i] || [])[0] || "", (e.facts[i] || [])[1] || ""]),
+    related: (e.related || []).filter(([x]) => ES.SERVICES.includes(ES.SVC[x]) && enName(x)),
+    contact: { ...p.contact, role: e.role || p.contact.role } };
+}
+function enName(slug) { if (slug === "abi") return ES.UI.en.help; const r = svc(slug); return r && r.live && r.en.pub ? r.en.pub.name : null; }
+const enLive = () => ES.SERVICES.filter(s => enName(s.slug));
+
+/* ---------- kasutaja eemaldamine ---------- */
+function deleteUser(id, by) {
+  const u = getUser(id); if (!u) return "Kasutajat ei leitud.";
+  if (id === "admin" || id === by) return "Seda kasutajat ei saa eemaldada.";
+  if (allSvc().some(r => r.owner === id)) return "Kasutaja on teenuse omanik. Määra enne teenustele uus omanik.";
+  db.get().prepare("DELETE FROM users WHERE id = ?").run(id);
+  return null;
+}
+
 module.exports = { ROLE_L, STATE_L, FIELD_L, FIELDS, seed, svc, allSvc, history, applyPublished, nextReview, reviewStatus, notifications, runReminders,
   can, act, myTasks, settings, saveSettings, setOwnership, users, getUser, findLogin, setPassword, saveUser, userName, checkPassword,
-  createSession, getSession, destroySession, fmt, today, readEditor };
+  createSession, getSession, destroySession, fmt, today, readEditor,
+  TR_FIELDS, TR_L, etVal, toTxt, enSeed, enOnEtPublished, enAct, enObj, enName, enLive, deleteUser, langUsers, notify, pendingEn: () => enPending };

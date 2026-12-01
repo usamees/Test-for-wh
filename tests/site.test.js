@@ -19,7 +19,7 @@ const cms = require("../site/cms");
 
 const validInquiry = (over = {}) => ({
   svc: "elektritood",
-  answers: { el_type: "sise", el_building: "eramu", el_stage: "uus", el_project: "ei", loc: "Harjumaa", time: "kohe", desc: "Uus maja" },
+  answers: { cl_type: "eraisik", el_type: "sise", el_building: "eramu", el_stage: "uus", el_project: "ei", loc: "Harjumaa", time: "kohe", desc: "Uus maja" },
   contact: { name: "Mari Maasikas", email: "mari@example.com", phone: "+372 5555 5555", pref: "email", consent: true },
   from: "test", key: "ktest" + Math.random().toString(36).slice(2, 10),
   ...over
@@ -191,7 +191,7 @@ test("owner only sees inquiries addressed to them", async () => {
   cms.setPassword("ahti", "ahti-parool-123");
   const agent = request.agent(app);
   await login(agent, "ahti", "ahti-parool-123");
-  const lab = await post({ ...validInquiry(), svc: "mootelabor", answers: { ml_type: "audit", loc: "Harjumaa", time: "kohe" } });
+  const lab = await post({ ...validInquiry(), svc: "mootelabor", answers: { cl_type: "eraisik", ml_type: "audit", loc: "Harjumaa", time: "kohe" } });
   const other = await post(validInquiry());
   assert.strictEqual((await agent.get(`/haldus/paringud/${lab.body.id}`)).status, 200);
   assert.strictEqual((await agent.get(`/haldus/paringud/${other.body.id}`)).status, 404);
@@ -209,6 +209,7 @@ test("content workflow: owner edits, language editor publishes, public page upda
     ed_facts: d.facts.map(x => x.slice(1).join(" | ")).join("\n"), rel: d.related.map(x => x[0]),
     ...Object.fromEntries(d.related.map(x => ["relwhy_" + x[0], x[1]])),
     ed_c_name: d.contact.name, ed_c_role: d.contact.role, ed_c_email: d.contact.email, ed_c_phone: d.contact.phone };
+  form.ed_notIncluded = ""; form.ed_duration = "";
   const sub = await owner.post("/haldus/teenused/elektritood").type("form").send(form);
   assert.strictEqual(sub.status, 303);
   assert.strictEqual(cms.svc("elektritood").state, "keel");
