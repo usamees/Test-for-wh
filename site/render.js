@@ -53,7 +53,7 @@ function layout({ lang = "et", title, desc, body, nav = "", bodyClass = "", cano
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(desc || "")}">
-${noindex ? '<meta name="robots" content="noindex,nofollow">' : ""}
+${noindex || process.env.NOINDEX === "true" ? '<meta name="robots" content="noindex,nofollow">' : ""}
 ${canonical && baseUrl() ? `<link rel="canonical" href="${baseUrl()}${canonical}">` : ""}
 ${hreflang}
 <meta property="og:title" content="${esc(full)}">

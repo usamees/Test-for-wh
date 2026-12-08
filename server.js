@@ -30,6 +30,8 @@ app.use((req, res, next) => {
     "X-Frame-Options": "DENY",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
   });
+  // Testkeskkond (nt test.eservice.ee): otsingumootorid ei indekseeri
+  if (process.env.NOINDEX === "true") res.set("X-Robots-Tag", "noindex, nofollow");
   if (process.env.NODE_ENV === "production") res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });

@@ -64,6 +64,7 @@ router.get("/api/otsing.json", (req, res) => res.json(R.searchIndex()));
 /* ---------- otsingumootorid ja AI-d ---------- */
 const base = req => (process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 router.get("/robots.txt", (req, res) => {
+  if (process.env.NOINDEX === "true") return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
   res.type("text/plain").send(`User-agent: *\nDisallow: /haldus\nDisallow: /api/\nAllow: /\n\nSitemap: ${base(req)}/sitemap.xml\n`);
 });
 router.get("/sitemap.xml", (req, res) => {

@@ -236,3 +236,13 @@ test("review reminders are sent once per due date", async () => {
   await cms.runReminders(far.toISOString().slice(0, 10));
   assert.strictEqual(cms.notifications().length, mid);
 });
+
+test("NOINDEX=true hides the site from search engines", async () => {
+  process.env.NOINDEX = "true";
+  try {
+    const page = await request(app).get("/");
+    assert.strictEqual(page.headers["x-robots-tag"], "noindex, nofollow");
+    assert.match(page.text, /<meta name="robots" content="noindex,nofollow">/);
+    assert.match((await request(app).get("/robots.txt")).text, /Disallow: \/\n/);
+  } finally { delete process.env.NOINDEX; }
+});
