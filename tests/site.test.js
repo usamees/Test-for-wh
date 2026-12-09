@@ -248,3 +248,11 @@ test("NOINDEX=true hides the site from search engines", async () => {
     assert.doesNotMatch(robots, /Sitemap/);
   } finally { delete process.env.NOINDEX; }
 });
+
+test("directory index file names redirect to the home page", async () => {
+  for (const p of ["/index.html", "/index.php"]) {
+    const r = await request(app).get(p);
+    assert.strictEqual(r.status, 301, p);
+    assert.strictEqual(r.headers.location, "/");
+  }
+});

@@ -12,6 +12,8 @@ const send = (res, html, status = 200) => res.status(status).type("html").send(h
 
 /* ---------- eesti keel ---------- */
 router.get("/", (req, res) => send(res, R.pageHome()));
+// Apache (DirectoryIndex) võib esilehe päringule lisada vaikefaili nime; need suunatakse esilehele
+router.get(["/index.html", "/index.htm", "/index.php", "/index.shtml", "/index.cgi", "/default.htm"], (req, res) => res.redirect(301, "/"));
 router.get("/teenused", (req, res) => send(res, R.pageServices()));
 router.get("/teenused/:slug", (req, res, next) => {
   const s = ES.SVC[req.params.slug];
