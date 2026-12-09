@@ -218,3 +218,12 @@ test("publishing Estonian changes marks English for review and machine-translate
   assert.match((await request(app).get("/en/services/mootelabor")).text, /EN: Uus juhtlõik/);
   translate.setTranslator(null);
 });
+
+test("in the admin area, links to the public site open in a new tab", async () => {
+  const { agent } = await login("admin", "admin-parool-123");
+  const page = (await agent.get("/haldus")).text;
+  assert.match(page, /<a class="logo" href="\/" target="_blank" rel="noopener"/);
+  assert.match(page, /<a href="\/teenused" target="_blank" rel="noopener"/);
+  assert.match(page, /<a href="\/haldus\/paringud"(?![^>]*target)/); // halduse sisemised lingid jäävad samasse vahekaarti
+  assert.doesNotMatch((await request(app).get("/")).text, /target="_blank" rel="noopener"[^>]*>Teenused</); // avalikul lehel muutust pole
+});

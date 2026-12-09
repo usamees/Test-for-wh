@@ -28,7 +28,12 @@ function adminLayout(s, { title, body, tab }) {
     <form method="post" action="/haldus/logout" style="margin:0">${csrfField(s)}<button class="btn sm ghost" type="submit">Logi välja</button></form>
     ${mailer.configured() ? "" : `<span class="stt bad">E-post seadistamata (SMTP_HOST)</span>`}</div></div>
     <div class="wrap" style="padding-top:18px"><nav class="adtabs" aria-label="Halduse menüü">${tabs.map(([h, k, l]) => `<a href="${h}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav></div>` : "";
-  return layout({ title: `${title} · Haldus`, desc: "", body: bar + body, bodyClass: "inform", noindex: true, scripts: [] });
+  return publicLinksInNewTab(layout({ title: `${title} · Haldus`, desc: "", body: bar + body, bodyClass: "inform", noindex: true, scripts: [] }));
+}
+/** Halduses avanevad avaliku lehe lingid (menüü, logo, jalus, eelvaated) uues vahekaardis, et haldus jääks lahti. */
+function publicLinksInNewTab(html) {
+  return html.replace(/<a\b([^>]*?)\shref="(\/(?!haldus(?:\/|"|\?))[^"]*)"([^>]*)>/g, (m, pre, href, post) =>
+    /\starget=/.test(pre + post) ? m : `<a${pre} href="${href}" target="_blank" rel="noopener"${post}>`);
 }
 
 function pageLogin({ error, next }) {
