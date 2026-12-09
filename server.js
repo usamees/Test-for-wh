@@ -69,12 +69,14 @@ function startScheduler() {
 }
 
 const PORT = process.env.PORT || 3000;
+// Jagatud hostingus ei tohi kuulata kõikidel aadressidel: sea HOST=127.0.0.1 (või hostingu antud aadress)
+const HOST = process.env.HOST || undefined;
 
 // Only start the server when this file is run directly (e.g. `npm run dev`),
 // so the tests can import `app` without opening a real port.
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`E-Service koduleht: http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`E-Service koduleht: http://${HOST || "localhost"}:${PORT}`);
     if (generatedAdminPassword) {
       console.log(`\nHaldus: http://localhost:${PORT}/haldus  kasutaja: admin  parool: ${generatedAdminPassword}`);
       console.log("(Parool genereeriti, sest ADMIN_PASSWORD puudub. Muuda see halduses: Muuda parooli.)\n");
