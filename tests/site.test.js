@@ -243,6 +243,8 @@ test("NOINDEX=true hides the site from search engines", async () => {
     const page = await request(app).get("/");
     assert.strictEqual(page.headers["x-robots-tag"], "noindex, nofollow");
     assert.match(page.text, /<meta name="robots" content="noindex,nofollow">/);
-    assert.match((await request(app).get("/robots.txt")).text, /Disallow: \/\n/);
+    const robots = (await request(app).get("/robots.txt")).text;
+    assert.match(robots, /^Disallow:\n/m); // roomamine lubatud, et noindex oleks nähtav
+    assert.doesNotMatch(robots, /Sitemap/);
   } finally { delete process.env.NOINDEX; }
 });
