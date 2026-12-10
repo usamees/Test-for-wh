@@ -12,6 +12,21 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const ic = (id, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const tel = p => "tel:" + String(p).replace(/\s/g, "");
 const baseUrl = () => (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+/* Avalik aadress absoluutsete linkide jaoks (sitemap, robots.txt, llms.txt, HTTPS-ümbersuunamine).
+   Eelistatakse PUBLIC_URL-i. Ilma selleta kasutatakse Host-päist ainult siis, kui see on puhas hostinimi
+   (ja ALLOWED_HOSTS seatud korral selles nimekirjas), muidu localhost: nii ei saa võõra Host-päisega
+   lisada sitemapi ega ümbersuunamisse ründaja domeeni või XML-i. */
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/i;
+function hostAllowed(host) {
+  if (!host || host.length > 253 || !HOST_RE.test(host)) return false;
+  const list = String(process.env.ALLOWED_HOSTS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  return !list.length || list.includes(host.toLowerCase()) || list.includes(host.toLowerCase().replace(/:\d+$/, ""));
+}
+function publicOrigin(req, proto) {
+  if (baseUrl()) return baseUrl();
+  const host = req.get("host");
+  return `${proto || req.protocol}://${hostAllowed(host) ? host : "localhost"}`;
+}
 const ldJson = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
 const fmtDate = s => s ? new Date(String(s).slice(0, 10) + "T12:00:00Z").toLocaleDateString("et-EE") : "";
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
@@ -434,5 +449,5 @@ function searchIndex() {
     { t: "Küsi pakkumust", d: "Päringuvorm", u: "/paring", x: "päring pakkumus pakkumine hinnapäring vorm" }];
 }
 
-module.exports = { layout, esc, ic, tel, kb, fmtDate, pageHome, pageServices, pageService, serviceBody, pageCompany, pageCompetence, pageSafety, pageContact, pageCareer, pageRefs, pageRef,
+module.exports = { publicOrigin, hostAllowed, layout, esc, ic, tel, kb, fmtDate, pageHome, pageServices, pageService, serviceBody, pageCompany, pageCompetence, pageSafety, pageContact, pageCareer, pageRefs, pageRef,
   pagePrivacy, pageForm, pageHomeEn, pageServicesEn, pageServiceEn, pageAboutEn, pageContactEn, page404, page500, searchIndex };

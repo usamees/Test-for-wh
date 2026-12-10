@@ -57,7 +57,7 @@ Uued keskkonnamuutujad: `HR_EMAIL`, `ANTHROPIC_API_KEY` (valikuline, masintõlke
 
 ## Haldus
 
-Aadress `/haldus`. Esimene kasutaja on `admin`; parool tuleb `ADMIN_PASSWORD`-ist või genereeritakse ja trükitakse käivitamisel konsooli.
+Aadress `/haldus`. Esimene kasutaja on `admin`; parool tuleb `ADMIN_PASSWORD`-ist või genereeritakse käivitamisel faili `DATA_DIR/admin-esmane-parool.txt` (õigused 600; fail kustutatakse, kui admin parooli muudab). Parooli muutmine logib kasutaja teistes seadmetes välja.
 Teistele kasutajatele (teenuste omanikud, keeletoimetaja) määrab parooli administraator lehel **Seaded → Kasutajad**.
 
 - Administraator näeb kõiki päringuid. Teised kasutajad näevad päringuid, mille saaja või koopia saaja on nende e-posti aadress.
@@ -75,7 +75,11 @@ Need andmed on prototüübist ja olid seal märgitud **pakutuks**:
 
 ## Serverisse paigaldamine
 
-- Käivita `npm start` protsessihalduriga (systemd, pm2 või Docker) ja pane ette pöördproksi (nginx/Caddy) HTTPS-iga. Sea `NODE_ENV=production`, `TRUST_PROXY=true` ja `PUBLIC_URL`.
+- Käivita `npm start` protsessihalduriga (systemd, pm2 või Docker) ja pane ette pöördproksi (nginx/Caddy) HTTPS-iga. Sea `NODE_ENV=production`, `TRUST_PROXY` ja `PUBLIC_URL`.
+- `TRUST_PROXY` = proksite arv rakenduse ees: `true` või `1` (ainult nginx/Apache), `2` (nt Cloudflare + nginx). Vale väärtus rikub IP-piirangud: puudub → kõik külastajad paistavad proksi IP-na (sisselogimise blokk kõigile), liiga suur → X-Forwarded-For päisega saab piirangust mööda. Proksi peab X-Forwarded-For päise **üle kirjutama või lisama**, mitte kliendi oma edasi saatma.
+- `PUBLIC_URL` on kohustuslik: ilma selleta kasutatakse sitemapis/robots.txt-s Host-päist (ainult puhas hostinimi; `ALLOWED_HOSTS` piirab lubatud nimed).
+- Viirusekontroll: paigalda ClamAV (`clamav-daemon`) ja sea `CLAMAV_HOST`/`CLAMAV_PORT` või `CLAMAV_SOCKET`. Siis kontrollitakse kõik üleslaaditud failid; kui ClamAV ei vasta, lükatakse failid tagasi. Ilma selleta kontrollitakse ainult, kas faili sisu vastab laiendile.
+- Töötajate e-kirjale lisatakse manusena ainult PDF, pildid, DWG/DXF ja TXT. Office- ja ZIP-failid on halduses (kirjas on nende nimed ja link). `MAIL_ATTACH_EXT` muudab nimekirja, `MAIL_ATTACH_EXT=all` taastab vana käitumise.
 - **Varunda kausta `DATA_DIR`** (andmebaas ja üleslaaditud failid).
 - Testkeskkonnas sea `MAIL_REDIRECT_TO`, et kirjad ei läheks päris saajatele.
 
@@ -87,6 +91,8 @@ site/data.js           teenused, vormi küsimused, otsustustabel, kontroll (serv
 site/render.js         avalike lehtede HTML
 site/admin-views.js    halduse HTML
 site/inquiries.js      päringute salvestamine, failid, e-post
+site/files.js          üleslaadimised, sisu kontroll (laiend vs sisu), manuste reegel
+site/antivirus.js      valikuline ClamAV kontroll (clamd INSTREAM)
 site/cms.js            kasutajad, sessioonid, teenuslehtede töövoog, meeldetuletused
 site/db.js, mailer.js  andmebaas ja SMTP
 routes/pages.js        avalikud lehed, sitemap, robots

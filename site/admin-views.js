@@ -246,7 +246,7 @@ function pageSettings(s, { notice, error } = {}) {
       ${num("st_app", "appRetentionMonths", "Kandideerimiste säilitamine ilma nõusolekuta (kuud)")}</div>
       <h3 class="u-mt10">Tõlkimine</h3>
       <label class="cons"><input type="checkbox" name="autoTranslate" value="1" ${st.autoTranslate ? "checked" : ""}><span>Tõlgi automaatselt, kui eestikeelne sisu avaldatakse või muutub${translate.available() ? "" : " (vajab serveris ANTHROPIC_API_KEY-d)"}</span></label>
-      <label class="cons"><input type="checkbox" name="autoPublishEn" value="1" ${st.autoPublishEn ? "checked" : ""}><span>Avalda ingliskeelne tõlge automaatselt (muidu ootab turunduse ülevaatust)</span></label>
+      <label class="cons"><input type="checkbox" name="autoPublishEn" value="1" ${st.autoPublishEn ? "checked" : ""}><span>Avalda ingliskeelne tõlge automaatselt (muidu ootab turunduse ülevaatust). Masintõlge läheb siis avalikuks ilma inimese kontrollita; turundus saab teavituse üle vaatamiseks.</span></label>
       <details><summary>Terminibaas (${ES.TERMS.length} mõistet)</summary><table>${ES.TERMS.map(([x, y]) => `<tr><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</table></details>
       <p class="u-cmuted-fs14_5-m10_0">Teenuste omanikud ja kasutajad on vahelehel „Omanikud ja kasutajad“.</p>
       <button class="btn red u-jsstart" type="submit">Salvesta seaded</button></form>

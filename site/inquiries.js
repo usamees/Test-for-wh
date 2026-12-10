@@ -64,7 +64,7 @@ function create(payload, idemKey, files = []) {
   while (d.prepare("SELECT 1 FROM inquiries WHERE id = ?").get(id)) id = newId();
   const rec = { ...payload, id, key: idemKey || null };
   const dir = path.join(uploadDir(), id);
-  const stored = files.map((f, i) => ({ orig: safeName(f.originalname), stored: `${i + 1}-${crypto.randomBytes(6).toString("hex")}${path.extname(f.originalname).toLowerCase()}`, size: f.size, mime: f.mimetype, file: f }));
+  const stored = files.map((f, i) => ({ orig: safeName(f.originalname), stored: `${i + 1}-${crypto.randomBytes(6).toString("hex")}${path.extname(f.originalname).toLowerCase()}`, size: f.size, mime: filesStore.mimeOf(f.originalname), file: f }));
   rec.files = stored.map(f => f.orig);
   db.tx(t => {
     t.prepare(`INSERT INTO inquiries (id, idem_key, created_at, service_slug, service_name, contact_name, contact_email, payload)
@@ -113,12 +113,14 @@ async function notify(id) {
   const rec = get(id); if (!rec) return null;
   const R = ES.RECIPIENTS[rec.recipient.to];
   const cc = rec.recipient.cc.map(k => ES.RECIPIENTS[k].email);
-  const attachments = rec.fileRows.map(f => ({ filename: f.orig_name, path: filePath(id, f) })).filter(a => fs.existsSync(a.path));
+  const attachments = rec.fileRows.filter(f => filesStore.mailAttachable(f.stored_name)).map(f => ({ filename: f.orig_name, path: filePath(id, f) })).filter(a => fs.existsSync(a.path));
+  const held = rec.fileRows.filter(f => !filesStore.mailAttachable(f.stored_name)).map(f => f.orig_name);
+  const heldText = held.length ? `\n\nFailid, mida turvakaalutlustel kirjale ei lisatud (ava halduses): ${held.join(", ")}` : "";
   try {
     const res = await mailer.send({
       to: R.email, cc, replyTo: rec.contact.email,
       subject: `Uus päring ${rec.id} · ${rec.service.name}`,
-      text: ES.emailText(rec) + `\n\nPäring halduses: ${baseUrl()}/haldus/paringud/${rec.id}`,
+      text: ES.emailText(rec) + heldText + `\n\nPäring halduses: ${baseUrl()}/haldus/paringud/${rec.id}`,
       attachments
     });
     appendLog(id, "saadetud", `${stamp()} · saadetud: ${res.to.join(", ")}${res.cc.length ? " (koopia: " + res.cc.join(", ") + ")" : ""}`, true);
