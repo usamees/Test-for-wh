@@ -155,7 +155,9 @@ CREATE TABLE IF NOT EXISTS media (
 const MIGRATIONS = [
   ["cms_services", "live", "INTEGER NOT NULL DEFAULT 1"],
   ["cms_services", "en", "TEXT"],
-  ["users", "entra_oid", "TEXT"]
+  ["users", "entra_oid", "TEXT"],
+  ["jobs", "image", "TEXT"],
+  ["jobs", "img_orient", "TEXT NOT NULL DEFAULT 'h'"]
 ];
 
 let db = null;

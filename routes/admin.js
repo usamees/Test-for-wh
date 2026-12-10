@@ -19,7 +19,7 @@ router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); }
 const cookieOpts = () => ({ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" || process.env.FORCE_HTTPS === "true", path: "/haldus" });
 const send = (res, html, status = 200) => res.status(status).type("html").send(html);
 // Ainult need marsruudid võtavad faile vastu; nende CSRF kontrollib requireCsrf pärast faili lugemist
-const UPLOAD_ROUTES = /^\/(referentsid(\/[\w-]+)?|dokumendid|pildipank)$/;
+const UPLOAD_ROUTES = /^\/(referentsid(\/[\w-]+)?|dokumendid|pildipank|kuulutused)$/;
 const isMultipart = req => /^multipart\/form-data/i.test(req.get("content-type") || "");
 
 /* ---------- sisselogimine ---------- */
@@ -189,10 +189,15 @@ router.post("/kandideerimised/:id/teavita", hrOnly, loadApp, async (req, res) =>
 router.post("/kandideerimised/:id/kustuta", hrOnly, loadApp, (req, res) => { careers.remove(req.app_.id); res.redirect(303, "/haldus/kandideerimised"); });
 
 router.get("/kuulutused", hrOnly, (req, res) => send(res, V.pageJobs(req.s, { edit: req.query.muuda ? careers.getJob(req.query.muuda) : null })));
-router.post("/kuulutused", hrOnly, (req, res) => {
-  const r = careers.saveJob(req.body, req.s.user.id);
+router.post("/kuulutused", hrOnly, upload("image", files.IMAGE_EXT, 1), requireCsrf, (req, res) => {
+  const r = req.uploadError ? { error: req.uploadError } : careers.saveJob(req.body, req.s.user.id, (req.files || [])[0]);
   if (r.error) return send(res, V.pageJobs(req.s, { edit: { ...req.body }, error: r.error }), 422);
   res.redirect(303, "/haldus/kuulutused");
+});
+router.get("/failid/kuulutus/:id", hrOnly, (req, res) => {
+  const p = careers.jobImagePath(careers.getJob(req.params.id));
+  if (!p || !files.IMAGE_EXT.includes(files.ext(p)) || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
+  res.type(files.mimeOf(p)).set("Content-Disposition", "inline").sendFile(p);
 });
 router.post("/kuulutused/:id/eemalda", hrOnly, (req, res) => { careers.deleteJob(req.params.id); res.redirect(303, "/haldus/kuulutused"); });
 

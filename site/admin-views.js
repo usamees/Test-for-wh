@@ -317,17 +317,30 @@ function pageApplication(s, a) {
       <form method="post" action="/haldus/kandideerimised/${esc(a.id)}/kustuta" data-confirm="Kustutada kandideerimine ${esc(a.id)} koos failidega jäädavalt?">${csrfField(s)}<button class="btn sm ghost" type="submit">Kustuta kandideerimine</button></form>
     </aside></div></section>` });
 }
+/** Kuulutuse pildi väli: asend (rõhtne/püstine 3:2), soovituslik suurus, kuidas pilti kuvatakse ja eelvaade. */
+function jobImageField(ed) {
+  const H = careers.JOB_IMG.h, cur = ed.id && ed.image, o = careers.jobOrient(ed), I = careers.JOB_IMG[o];
+  const line = x => `<b>${x.label}</b>: soovituslik <b>${x.w} × ${x.h} px</b> (vähemalt ${x.minW} × ${x.minH} px); karjäärilehel <b>${x.showW} × ${x.showH} px</b>, mobiilis ${x.mobile}.`;
+  return `<div class="fld"><label for="jb_img">Pilt <span class="hint">(valikuline)</span></label>
+    <div class="toggles" role="radiogroup" aria-label="Pildi asend">${Object.entries(careers.JOB_IMG).map(([k, x]) => `<label><input type="radio" name="orient" value="${k}" data-size="${x.w}x${x.h}" data-min="${x.minW}x${x.minH}" ${k === o ? "checked" : ""}>${x.label} 3:2 (${x.w} × ${x.h} px)</label>`).join("")}</div>
+    <p class="hint" id="jb_img_hint">${Object.values(careers.JOB_IMG).map(line).join("<br>")}<br>JPG, PNG või WebP, kuni ${esc(cms.settings().maxFileMB)} MB. Pilt on kuulutuse vasakul ääres. Teistsuguse kujuga pildist kasutatakse keskmist 3:2 osa; brauser lõikab ja vähendab pildi enne saatmist ise valitud asendi järgi.</p>
+    <div class="jimgp" data-jobimg-preview>${cur ? `<img class="jimg${o === "v" ? " v" : ""}" src="/haldus/failid/kuulutus/${esc(ed.id)}" alt="Praegune pilt" width="${I.w}" height="${I.h}">` : ""}</div>
+    <p class="hint" data-jobimg-info aria-live="polite"></p>
+    <input type="file" id="jb_img" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="jb_img_hint" data-jobimg="${H.w}x${H.h}" data-jobimg-min="${H.minW}x${H.minH}">
+    ${cur ? `<label class="cons"><input type="checkbox" name="delimage" value="1"><span>Eemalda praegune pilt</span></label>` : ""}</div>`;
+}
 function pageJobs(s, { edit, error } = {}) {
   const ed = edit || { id: "", title: "", location: "", type: careers.JOB_TYPES[0], deadline: (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })(), descr: "" };
   const now = cms.today();
   return adminLayout(s, { title: "Töökuulutused", tab: "kuul", body: `<section class="sec u-pt24"><div class="wrap u-dgrid-gap18">
-    <form class="ib u-maxw760" method="post" action="/haldus/kuulutused">${csrfField(s)}<input type="hidden" name="id" value="${esc(ed.id)}"><h2 class="u-fs20">${ed.id ? "Muuda kuulutust" : "Uus kuulutus"}</h2>${error ? `<p class="err" role="alert">${ic("i-alert")}${esc(error)}</p>` : ""}
+    <form class="ib u-maxw760" method="post" action="/haldus/kuulutused" enctype="multipart/form-data">${csrfField(s)}<input type="hidden" name="id" value="${esc(ed.id)}"><h2 class="u-fs20">${ed.id ? "Muuda kuulutust" : "Uus kuulutus"}</h2>${error ? `<p class="err" role="alert">${ic("i-alert")}${esc(error)}</p>` : ""}
       <div class="row2"><div class="fld"><label for="jb_title">Ametikoht *</label><input type="text" id="jb_title" name="title" value="${esc(ed.title)}" required></div><div class="fld"><label for="jb_loc">Asukoht</label><input type="text" id="jb_loc" name="location" value="${esc(ed.location)}" placeholder="nt Tallinn"></div>
       <div class="fld"><label for="jb_type">Tüüp</label><select id="jb_type" name="type">${careers.JOB_TYPES.map(x => `<option ${x === ed.type ? "selected" : ""}>${x}</option>`).join("")}</select></div><div class="fld"><label for="jb_dl">Kandideerimise tähtaeg *</label><input type="date" id="jb_dl" name="deadline" value="${esc(ed.deadline)}" required></div></div>
       <div class="fld"><label for="jb_desc">Lühikirjeldus</label><textarea id="jb_desc" name="descr" rows="3">${esc(ed.descr)}</textarea></div>
+      ${jobImageField(ed)}
       <div class="acts"><button class="btn red" type="submit">${ed.id ? "Salvesta" : "Avalda kuulutus"}</button>${ed.id ? `<a class="btn ghost" href="/haldus/kuulutused">Tühista</a>` : ""}</div>
       <p class="hint u-fs13_5-cmuted">Kuulutus kaob karjäärilehelt ise, kui tähtaeg möödub.</p></form>
-    <div class="tblw"><table><thead><tr><th>Ametikoht</th><th>Asukoht · tüüp</th><th>Tähtaeg</th><th>Olek</th><th></th></tr></thead><tbody>${careers.jobs().map(j => `<tr><td><b>${esc(j.title)}</b></td><td>${esc([j.location, j.type].filter(Boolean).join(" · "))}</td><td>${fmt(j.deadline)}</td><td>${j.deadline >= now ? badge("Avaldatud", "ok") : badge("Aegunud, peidetud", "bad")}</td>
+    <div class="tblw"><table><thead><tr><th>Ametikoht</th><th>Asukoht · tüüp</th><th>Tähtaeg</th><th>Olek</th><th></th></tr></thead><tbody>${careers.jobs().map(j => `<tr><td><b>${esc(j.title)}</b>${j.image ? ` ${badge("pildiga", "ok")}` : ""}</td><td>${esc([j.location, j.type].filter(Boolean).join(" · "))}</td><td>${fmt(j.deadline)}</td><td>${j.deadline >= now ? badge("Avaldatud", "ok") : badge("Aegunud, peidetud", "bad")}</td>
       <td class="u-wsnowrap"><a class="btn sm ghost" href="/haldus/kuulutused?muuda=${esc(j.id)}">Muuda</a> <form method="post" action="/haldus/kuulutused/${esc(j.id)}/eemalda" class="u-dinline" data-confirm="Eemaldada kuulutus?">${csrfField(s)}<button class="btn sm ghost" type="submit">Eemalda</button></form></td></tr>`).join("") || `<tr><td colspan="5">Kuulutusi pole.</td></tr>`}</tbody></table></div>
   </div></section>` });
 }

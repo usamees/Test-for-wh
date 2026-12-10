@@ -6,6 +6,7 @@ const R = require("../site/render");
 const cms = require("../site/cms");
 const library = require("../site/library");
 const files = require("../site/files");
+const careers = require("../site/careers");
 
 const router = express.Router();
 const send = (res, html, status = 200) => res.status(status).type("html").send(html);
@@ -48,6 +49,11 @@ router.get("/failid/pilt/:id", (req, res, next) => {
   if (!library.mediaPublic(m)) return next();
   // Sisutüüp ainult laiendi järgi (lubatud on vaid pildid), mitte üleslaadija brauseri antud MIME järgi
   const p = files.fullPath("media", m.stored_name); if (!files.IMAGE_EXT.includes(files.ext(p)) || !fs.existsSync(p)) return next();
+  res.set({ "Cache-Control": "public, max-age=3600", "Content-Disposition": "inline" }).type(files.mimeOf(p)).sendFile(p);
+});
+router.get("/failid/kuulutus/:id", (req, res, next) => {
+  const j = careers.getJob(req.params.id), p = careers.jobLive(j) && careers.jobImagePath(j);
+  if (!p || !files.IMAGE_EXT.includes(files.ext(p)) || !fs.existsSync(p)) return next();
   res.set({ "Cache-Control": "public, max-age=3600", "Content-Disposition": "inline" }).type(files.mimeOf(p)).sendFile(p);
 });
 router.get("/failid/dokument/:id", (req, res, next) => {
