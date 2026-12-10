@@ -132,6 +132,16 @@ function heroBand(en) {
 }
 const flowHtml = steps => `<ol class="flow">${steps.map(([i, b]) => `<li class="st"><span class="nd">${ic(i)}</span><b>${b}</b></li>`).join("")}</ol>`;
 const CLIENT_NAMES = ["Elektrilevi", "Merko", "Rimi", "Selver", "Prisma", "Coop", "Bauhaus", "ABB", "Alexela", "Neste", "Viru Keskus", "Elektrum", "Connecto", "Leonhard Weiss", "Enersense"];
+/* „Meid usaldavad“ / „Trusted by“: kliendi kaart = avaldatud referentsid kliendi kaupa (brauseris /js/site.js).
+   Referentside sisu on eesti keeles; inglise lehel tõlgitakse teenuse sildid, kui teenusel on ingliskeelne nimi. */
+function clientsHtml(en = false) {
+  const lib = lazy("library"), cms = en ? lazy("cms") : null, pub = lib.publishedRefs();
+  const tag = t => (en && cms.enName(t)) || (SVC[t] ? SVC[t].name : t);
+  const clients = CLIENT_NAMES.map(name => { const rs = pub.filter(r => r.client === name), top = rs[0];
+    return { name, count: rs.length, top: top ? { title: top.title, fig: top.fig || "", figText: top.figText || top.title, cat: en ? "" : lib.refCat(top), tags: (top.tags || [top.service]).map(tag), photo: top.photos[0] ? `/failid/pilt/${top.photos[0]}` : "" } : null }; });
+  return `<div class="logos" id="clients">${clients.map((c, i) => `<a class="cl" href="/tehtud-tood?klient=${encodeURIComponent(c.name)}" data-cl="${i}" aria-expanded="false"${en ? ' hreflang="et"' : ""}>${esc(c.name)}</a>`).join("")}</div>
+    <script type="application/json" id="es-clients">${JSON.stringify(clients).replace(/</g, "\\u003c")}</script>`;
+}
 
 /* ---------- avaleht ---------- */
 function pageHome() {
@@ -139,10 +149,6 @@ function pageHome() {
   const hero = lib.slot("hero", "/img/hero.jpg", "E-Service'i elektrik mastil päikesepargi kõrval, ees ettevõtte kaubik");
   const career = lib.slot("career", "/img/p2.jpg", "E-Service töötajad");
   const g = k => ES.SERVICES.filter(s => s.group === k).map(s => `<li><a href="/teenused/${s.slug}">${ic(s.icon)}${esc(s.name)}</a></li>`).join("");
-  // kliendi kaart: avaldatud referentsid kliendi kaupa (brauseris /js/site.js)
-  const pub = lib.publishedRefs();
-  const clients = CLIENT_NAMES.map(name => { const rs = pub.filter(r => r.client === name), top = rs[0];
-    return { name, count: rs.length, top: top ? { title: top.title, fig: top.fig || "", figText: top.figText || top.title, cat: lib.refCat(top), tags: (top.tags || [top.service]).map(t => SVC[t] ? SVC[t].name : t), photo: top.photos[0] ? `/failid/pilt/${top.photos[0]}` : "" } : null }; });
   const body = `
   <section class="hero"><div class="wrap in">
     <div class="txt"><span class="eyebrow u-clime">Elektritööd alates 1992</span>
@@ -169,8 +175,7 @@ function pageHome() {
   </div></section>
   <section class="sec"><div class="wrap">
     <div class="hd"><h2>Meid usaldavad</h2></div>
-    <div class="logos" id="clients">${clients.map((c, i) => `<a class="cl" href="/tehtud-tood?klient=${encodeURIComponent(c.name)}" data-cl="${i}" aria-expanded="false">${esc(c.name)}</a>`).join("")}</div>
-    <script type="application/json" id="es-clients">${JSON.stringify(clients).replace(/</g, "\\u003c")}</script>
+    ${clientsHtml()}
   </div></section>
   <section class="career"><div class="txt"><span class="eyebrow u-cink">Karjäär</span><h2>Tee tööd, mille tulemus jääb aastakümneteks.</h2>
     <p>Ootame elektrikuid, insenere ja praktikante.<br>Toetame erialatudengeid stipendiumitega.</p>
@@ -396,7 +401,7 @@ function pageHomeEn() {
     <div class="svc dirB"><div class="col c1"><h3>${GROUPS_EN.ehitus}</h3><p>From design to measurements and handover.</p><ul>${g("ehitus")}</ul></div>
     <div class="col c2"><h3>${GROUPS_EN.too}</h3><p>Supervision, scheduled maintenance and fault repair 24/7.</p><ul>${g("too")}</ul></div></div></div></section>
   <section class="sec flowsec"><div class="wrap"><div class="hd"><h2>Work process</h2></div>${flowHtml([["i-chat", "We map the need"], ["i-layers", "We plan the solution"], ["i-file", "We make an offer"], ["i-hat", "We deliver"], ["i-shield", "We keep it running"]])}</div></section>
-  <section class="sec"><div class="wrap"><div class="hd"><h2>Trusted by</h2></div><p class="logos">${CLIENT_NAMES.map(c => `<span>${esc(c)}</span>`).join("")}</p></div></section>${ctaBand("en")}`;
+  <section class="sec"><div class="wrap"><div class="hd"><h2>Trusted by</h2></div>${clientsHtml(true)}</div></section>${ctaBand("en")}`;
   return layout({ lang: "en", title: "Electrical works since 1992", desc: "We build, design and keep electrical installations running, from the socket to the power grid. Across Estonia, around the clock.", body, canonical: "/en", alt: "/" });
 }
 function pageServicesEn() {
