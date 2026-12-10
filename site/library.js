@@ -159,6 +159,17 @@ async function translateRef(r, user) {
     rlog(r, user.id, "Ingliskeelsed väljad tõlgitud automaatselt");
   } catch (e) { rlog(r, user.id, "Automaattõlge ebaõnnestus – " + e.message); }
 }
+/* ---------- „Meid usaldavad“: avalehe kliendiloend (haldusest muudetav) ---------- */
+const DEFAULT_CLIENTS = ["Elektrilevi", "Merko", "Rimi", "Selver", "Prisma", "Coop", "Bauhaus", "ABB", "Alexela", "Neste", "Viru Keskus", "Elektrum", "Connecto", "Leonhard Weiss", "Enersense"];
+function clients() { const v = db.getSetting("clients", null); return Array.isArray(v) ? v : DEFAULT_CLIENTS; }
+function saveClients(text) {
+  const seen = new Set(), list = [];
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const n = line.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); list.push(n); }
+  }
+  db.setSetting("clients", list.slice(0, 40));
+}
 function deleteRef(id) { const r = getRef(id); if (!r) return; r.photos.forEach(removeMedia); db.get().prepare("DELETE FROM refs WHERE id = ?").run(id); }
 const usersByRole = role => db.get().prepare("SELECT id FROM users WHERE role = ?").all(role).map(u => u.id);
 async function runRefReminders(notify) {
@@ -172,4 +183,4 @@ function refTasks(user) {
 
 module.exports = { GOAL_KEYS, goal, goals, SLOTS, media, getMedia, mediaOk, addMedia, updateMedia, removeMedia, slots, setSlot, slot, mediaPublic,
   DOC_CATS, docs, liveDocs, docLive, getDoc, addDoc, removeDoc,
-  SECTORS, REF_CAT, REF_CAT_EN, SVC_EN, REF_ST, refCat, refCatEn, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };
+  SECTORS, REF_CAT, REF_CAT_EN, clients, saveClients, SVC_EN, REF_ST, refCat, refCatEn, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };

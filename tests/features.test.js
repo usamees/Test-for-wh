@@ -153,6 +153,20 @@ test("reference workflow: project manager → sales → marketing → public", a
   assert.match((await request(app).get("/teenused/paikesejaamad")).text, /Millised tööd seda tõestavad\?/);
 });
 
+test("homepage client list is edited in admin (Referentsid)", async () => {
+  const admin = await login("admin", "admin-parool-123");
+  assert.match((await admin.agent.get("/haldus/referentsid")).text, /Avalehe kliendid/);
+  assert.strictEqual((await admin.agent.post("/haldus/kliendid").type("form").send({ _csrf: admin.csrf, clients: "Uus Klient OÜ\n\nCoop\ncoop\n<b>X</b>" })).status, 303);
+  assert.deepStrictEqual(library.clients(), ["Uus Klient OÜ", "Coop", "<b>X</b>"]);
+  const home = (await request(app).get("/en")).text;
+  assert.match(home, /data-cl="0"[^>]*>Uus Klient OÜ</);
+  assert.match(home, /&lt;b&gt;X&lt;\/b&gt;/);
+  assert.strictEqual((await admin.agent.post("/haldus/kliendid").type("form").send({ clients: "Häkker" })).status, 403); // CSRF
+  const sales = await pw("madis");
+  assert.strictEqual((await sales.agent.post("/haldus/kliendid").type("form").send({ _csrf: sales.csrf, clients: "Häkker" })).status, 403);
+  assert.ok(!library.clients().includes("Häkker"));
+});
+
 /* ---------- dokumendid ja pildipank ---------- */
 test("documents: public while valid, hidden when expired", async () => {
   const mkt = await pw("keel");
