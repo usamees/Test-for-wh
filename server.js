@@ -128,6 +128,9 @@ const HOST = process.env.HOST || undefined;
 // Only start the server when this file is run directly (e.g. `npm run dev`),
 // so the tests can import `app` without opening a real port.
 if (require.main === module) {
+  // Vigane Entra seadistus peatab käivitamise kohe, mitte esimesel sisselogimisel
+  const entraCfg = require("./site/entra").config();
+  console.log(entraCfg ? `Halduse sisselogimine: Microsoft Entra ID (tagasisuunamine ${entraCfg.redirect}).` : "Halduse sisselogimine: ainult parooliga (ENTRA_* puudub).");
   app.listen(PORT, HOST, () => {
     console.log(`E-Service koduleht: http://${HOST || "localhost"}:${PORT}`);
     if (generatedAdminPassword) {

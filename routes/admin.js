@@ -9,6 +9,7 @@ const library = require("../site/library");
 const files = require("../site/files");
 const antivirus = require("../site/antivirus");
 const V = require("../site/admin-views");
+const entra = require("../site/entra");
 
 const router = express.Router();
 const COOKIE = "es_sess";
@@ -41,17 +42,56 @@ function loginFailed(ip, login) {
 }
 const safeNext = n => (typeof n === "string" && /^\/haldus(\/[\w\-/.?=&%]*)?$/.test(n) ? n : "/haldus");
 
-router.get("/login", (req, res) => send(res, V.pageLogin({ next: req.query.next })));
+const loginOpts = () => ({ entra: entra.enabled(), local: entra.localLogin() });
+const loginPage = (res, o, status) => send(res, V.pageLogin({ ...loginOpts(), ...o }), status);
+
+router.get("/login", (req, res) => loginPage(res, { next: req.query.next }));
 router.post("/login", (req, res) => {
+  if (entra.localLogin() === "off") return loginPage(res, { error: "Parooliga sisselogimine on välja lülitatud." }, 403);
   const login = String(req.body.login || "").trim().toLowerCase().slice(0, 200);
   const u = cms.findLogin(login), key = u ? u.id : login; // tunnus ja e-post loetakse sama kasutajana
-  if (loginLimited(req.ip, key)) return send(res, V.pageLogin({ error: "Liiga palju katseid. Proovige 15 minuti pärast uuesti." }), 429);
-  if (!u || !cms.checkPassword(String(req.body.password || ""), u.pass_hash)) {
+  if (loginLimited(req.ip, key)) return loginPage(res, { error: "Liiga palju katseid. Proovige 15 minuti pärast uuesti." }, 429);
+  // Entra korral on parool ainult varukontol (admin); teiste puhul sama vastus, et kontode olemasolu ei paljastuks
+  if (!u || !entra.passwordAllowed(u) || !cms.checkPassword(String(req.body.password || ""), u.pass_hash)) {
     loginFailed(req.ip, key);
-    return send(res, V.pageLogin({ error: "Vale kasutajatunnus või parool.", next: req.body.next }), 401);
+    return loginPage(res, { error: "Vale kasutajatunnus või parool.", next: req.body.next }, 401);
   }
   res.cookie(COOKIE, cms.createSession(u.id), cookieOpts());
   res.redirect(303, safeNext(req.body.next));
+});
+
+/* ---------- Microsoft Entra ID ---------- */
+const ENTRA_COOKIE = "es_entra";
+const entraCookieOpts = () => ({ ...cookieOpts(), path: "/haldus/entra", maxAge: entra.FLOW_MS });
+router.get("/entra/start", (req, res) => {
+  if (!entra.enabled()) return res.redirect(303, "/haldus/login");
+  try {
+    const { url, cookie } = entra.start(safeNext(req.query.next));
+    res.cookie(ENTRA_COOKIE, cookie, entraCookieOpts());
+    res.redirect(302, url);
+  } catch (e) {
+    console.error("Entra:", e.message);
+    loginPage(res, { error: "Microsofti sisselogimist ei saanud alustada. Proovige hiljem uuesti." }, 503);
+  }
+});
+router.get("/entra/callback", async (req, res) => {
+  if (!entra.enabled()) return res.redirect(303, "/haldus/login");
+  const cookie = req.cookies && req.cookies[ENTRA_COOKIE];
+  res.clearCookie(ENTRA_COOKIE, entraCookieOpts());
+  let r;
+  try {
+    r = await entra.finish({ state: String(req.query.state || ""), cookie, code: req.query.code, error: req.query.error });
+  } catch (e) {
+    console.warn("Entra sisselogimine ebaõnnestus:", e.message);
+    return loginPage(res, { error: "Microsofti kontoga sisselogimine ebaõnnestus. Proovige uuesti." }, 401);
+  }
+  const u = cms.findEntraUser(r.claims.oid, entra.emailsOf(r.claims));
+  if (!u) {
+    console.warn("Entra: halduse kasutajat ei leitud:", entra.emailsOf(r.claims).join(", ") || r.claims.oid);
+    return loginPage(res, { error: "Selle Microsofti kontoga ei ole halduse ligipääsu. Pöörduge administraatori poole." }, 403);
+  }
+  res.cookie(COOKIE, cms.createSession(u.id), cookieOpts());
+  res.redirect(303, safeNext(r.next));
 });
 
 /* ---------- kaitse: sessioon ja CSRF ---------- */
@@ -272,6 +312,8 @@ router.post("/kasutajad/:id/eemalda", adminOnly, (req, res) => {
   res.redirect(303, "/haldus/omanikud?ok=1");
 });
 
+// Entra korral on parool ainult varukontol
+router.use("/parool", (req, res, next) => (entra.passwordAllowed(req.s.user) ? next() : res.status(403).send("Parool ei ole kasutusel: logige sisse Microsofti kontoga.")));
 router.get("/parool", (req, res) => send(res, V.pagePassword(req.s)));
 router.post("/parool", (req, res) => {
   const u = cms.findLogin(req.s.user.id);

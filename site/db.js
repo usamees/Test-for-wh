@@ -154,7 +154,8 @@ CREATE TABLE IF NOT EXISTS media (
 // Veerud, mis lisandusid pärast esimest versiooni (olemasolev andmebaas uuendatakse käivitamisel)
 const MIGRATIONS = [
   ["cms_services", "live", "INTEGER NOT NULL DEFAULT 1"],
-  ["cms_services", "en", "TEXT"]
+  ["cms_services", "en", "TEXT"],
+  ["users", "entra_oid", "TEXT"]
 ];
 
 let db = null;
