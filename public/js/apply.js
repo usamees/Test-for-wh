@@ -15,9 +15,9 @@
 
   const fileList = kind => A[kind].map((f, i) => `<li>${ic(kind === "video" ? "i-play" : "i-file")}<span>${esc(f.name)} <small>${kb(f.size)}</small></span><button type="button" data-rmf="${kind}:${i}" aria-label="Eemalda ${esc(f.name)}">Eemalda</button></li>`).join("");
   function html() {
-    if (A.done) return `<div class="done"><span class="ok">${ic("i-check")}</span><h2 class="qlabel" id="ap_lg" tabindex="-1" style="margin:0">Kandideerimine on vastu võetud</h2><p>Tunnus</p><code>${esc(A.done)}</code><p style="max-width:46ch">Täname! Personaliosakond vaatab Sinu andmed üle ja võtab ühendust. Saatsime kinnituse ka Sinu e-postile.</p><button class="btn ghost" type="button" data-ap="new">Saada uus kandideerimine</button></div>`;
+    if (A.done) return `<div class="done"><span class="ok">${ic("i-check")}</span><h2 class="qlabel u-m0" id="ap_lg" tabindex="-1">Kandideerimine on vastu võetud</h2><p>Tunnus</p><code>${esc(A.done)}</code><p class="u-maxw46ch">Täname! Personaliosakond vaatab Sinu andmed üle ja võtab ühendust. Saatsime kinnituse ka Sinu e-postile.</p><button class="btn ghost" type="button" data-ap="new">Saada uus kandideerimine</button></div>`;
     const v = id => esc(A.v[id] || ""), sel = r => A.v.ap_role === r ? "selected" : "";
-    return `<h2 class="qlabel" style="margin-bottom:6px">Kandideeri</h2><p style="color:var(--muted);margin-bottom:18px">Tärniga väljad on kohustuslikud.</p>
+    return `<h2 class="qlabel u-mb6">Kandideeri</h2><p class="u-cmuted-mb18">Tärniga väljad on kohustuslikud.</p>
     <div class="row2"><div class="fld"><label for="ap_name">Nimi *</label><input type="text" id="ap_name" autocomplete="name" maxlength="200" value="${v("ap_name")}"><p class="err" id="e_ap_name"></p></div>
     <div class="fld"><label for="ap_email">E-post *</label><input type="email" id="ap_email" autocomplete="email" inputmode="email" maxlength="254" value="${v("ap_email")}"><p class="err" id="e_ap_email"></p></div></div>
     <div class="row2"><div class="fld"><label for="ap_phone">Telefon *</label><input type="tel" id="ap_phone" autocomplete="tel" inputmode="tel" maxlength="40" value="${v("ap_phone")}"><p class="err" id="e_ap_phone"></p></div>
@@ -29,10 +29,10 @@
     <div class="fld"><span class="flab">Video tutvustus <span class="hint">(valikuline)</span></span>
       <label class="drop" for="ap_video">${ic("i-play")}<span><b>Lisa video</b> või lohista see siia<small>Kuni ${MAX_MB} MB. Suurema video puhul lisa link.</small></span></label>
       <input type="file" id="ap_video" class="sr" accept="video/*"><ul class="flist" id="fl_video">${fileList("video")}</ul>
-      <label for="ap_vlink" style="margin-top:6px">Videolink <span class="hint">(YouTube, OneDrive, Google Drive vms)</span></label><input type="text" id="ap_vlink" inputmode="url" placeholder="https://" value="${v("ap_vlink")}"><p class="err" id="e_ap_vlink"></p></div>
-    <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="ap_website">Veebileht</label><input type="text" id="ap_website" tabindex="-1" autocomplete="off"></div>
+      <label for="ap_vlink" class="u-mt6">Videolink <span class="hint">(YouTube, OneDrive, Google Drive vms)</span></label><input type="text" id="ap_vlink" inputmode="url" placeholder="https://" value="${v("ap_vlink")}"><p class="err" id="e_ap_vlink"></p></div>
+    <div aria-hidden="true" class="u-posabsolute-leftn9999"><label for="ap_website">Veebileht</label><input type="text" id="ap_website" tabindex="-1" autocomplete="off"></div>
     <label class="cons"><input type="checkbox" id="ap_consent" ${A.v.ap_consent ? "checked" : ""}><span>Nõustun, et E-Service AS töötleb minu andmeid värbamise eesmärgil. * <a href="/privaatsus" target="_blank" rel="noopener">Privaatsustingimused</a></span></label><p class="err" id="e_ap_consent"></p>
-    <label class="cons" style="margin-top:8px"><input type="checkbox" id="ap_keep" ${A.v.ap_keep ? "checked" : ""}><span>Võib minu andmeid säilitada ka tulevaste konkursside jaoks.</span></label>
+    <label class="cons u-mt8"><input type="checkbox" id="ap_keep" ${A.v.ap_keep ? "checked" : ""}><span>Võib minu andmeid säilitada ka tulevaste konkursside jaoks.</span></label>
     <div class="fnav"><span></span><button type="button" class="btn red" data-ap="send" id="ap_send">Saada kandideerimine</button></div><div id="ap_msgbox"></div>`;
   }
   const draw = () => { box.innerHTML = html(); };

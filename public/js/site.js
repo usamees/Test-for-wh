@@ -37,7 +37,7 @@
     const draw = v => {
       const n = v.toLowerCase().trim();
       const hits = n ? index.filter(i => i.x.toLowerCase().includes(n)) : index;
-      $("#sres").innerHTML = hits.map(i => `<li><a href="${esc(i.u)}">${esc(i.t)}<small>${esc(i.d)}</small></a></li>`).join("") || "<li style='padding:12px'>Tulemusi ei leitud</li>";
+      $("#sres").innerHTML = hits.map(i => `<li><a href="${esc(i.u)}">${esc(i.t)}<small>${esc(i.d)}</small></a></li>`).join("") || "<li class='u-p12'>Tulemusi ei leitud</li>";
     };
     draw($("#sq").value); $("#sq").oninput = e => draw(e.target.value);
   }
@@ -73,7 +73,7 @@
     const top = c.top, url = "/tehtud-tood?klient=" + encodeURIComponent(c.name);
     pop.classList.toggle("has", !!top);
     pop.innerHTML = top
-      ? `<div class="rimg" style="background-image:url('${esc(top.photo)}')">${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft">${esc(top.figText)}</span>
+      ? `<div class="rimg">${top.photo ? `<img src="${esc(top.photo)}" alt="">` : ""}${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft">${esc(top.figText)}</span>
         <div class="rtags">${top.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div><a href="${url}">Vaata ${c.count} tööd →</a></div>`
       : `<div class="lg"><span class="ph0">Logo lisatakse<br>kliendi loal</span></div><div class="bd"><b>${esc(c.name)}</b><a href="/tehtud-tood">Vaata tehtud töid →</a></div>`;
     pop.hidden = false;

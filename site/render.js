@@ -36,16 +36,16 @@ function layout({ lang = "et", title, desc, body, nav = "", bodyClass = "", cano
     ? `<a href="/en/services"${cur("services")}>Services</a><a href="/en/about"${cur("about")}>About us</a><a href="/en/contact"${cur("contact")}>Contact</a>`
     : `<a href="/teenused"${cur("teenused")}>Teenused</a><a class="sub" href="/teenused#ehitus">${GROUPS.ehitus}</a><a class="sub" href="/teenused#too">${GROUPS.too}</a><a href="/tehtud-tood"${cur("tehtud-tood")}>Tehtud tööd</a><a href="/ettevottest"${cur("ettevottest")}>Ettevõttest</a><a class="sub" href="/padevused">Pädevused ja sertifikaadid</a><a class="sub" href="/ohutus">Ohutus ja kvaliteet</a><a href="/karjaar"${cur("karjaar")}>Karjäär</a><a href="/kontakt"${cur("kontakt")}>Kontakt</a>`;
   const footer = en
-    ? `<div><img src="/img/logo.png" alt="E-Service" width="700" height="179" loading="lazy"><p style="margin-top:12px">E-Service AS · Salve tn 2a, Tallinn, Estonia</p><p class="hotf" style="margin-top:10px">${ORG.hot}</p><span>24/7 fault line</span></div>
+    ? `<div><img src="/img/logo.png" alt="E-Service" width="700" height="179" loading="lazy"><p class="u-mt12">E-Service AS · Salve tn 2a, Tallinn, Estonia</p><p class="hotf u-mt10">${ORG.hot}</p><span>24/7 fault line</span></div>
       <div><b>Services</b>${top.filter(s => cms.enName(s)).map(s => `<a href="/en/services/${s}">${esc(cms.enName(s))}</a>`).join("")}<a href="/en/services">All services</a></div>
       <div><b>Company</b><a href="/en/about">About us</a><a href="/en/contact">Contact</a><a href="/" lang="et">Eesti keeles</a></div>
       <div><b>Contact</b><a href="${tel(ORG.phone)}">${ORG.phone}</a><a href="mailto:${ORG.email}">${ORG.email}</a><span>Registry code ${ORG.reg}</span></div>
-      <div class="legal"><span>© ${year()} E-Service AS</span><span><a href="/privaatsus" lang="et" style="display:inline">Privacy and cookies (in Estonian)</a></span></div>`
-    : `<div><img src="/img/logo.png" alt="E-Service" width="700" height="179" loading="lazy"><p style="margin-top:12px">E-Service AS · Salve tn 2a, Tallinn</p><p class="hotf" style="margin-top:10px">${ORG.hot}</p><span>Rikketelefon 24/7</span></div>
+      <div class="legal"><span>© ${year()} E-Service AS</span><span><a href="/privaatsus" lang="et" class="u-dinline">Privacy and cookies (in Estonian)</a></span></div>`
+    : `<div><img src="/img/logo.png" alt="E-Service" width="700" height="179" loading="lazy"><p class="u-mt12">E-Service AS · Salve tn 2a, Tallinn</p><p class="hotf u-mt10">${ORG.hot}</p><span>Rikketelefon 24/7</span></div>
       <div><b>Teenused</b>${top.map(s => `<a href="/teenused/${s}">${esc(SVC[s].name)}</a>`).join("")}<a href="/teenused">Kõik teenused</a></div>
       <div><b>Ettevõte</b><a href="/tehtud-tood">Tehtud tööd</a><a href="/ettevottest">Ettevõttest</a><a href="/padevused">Pädevused ja sertifikaadid</a><a href="/ohutus">Ohutus ja kvaliteet</a><a href="/karjaar">Karjäär</a><a href="/kontakt">Kontakt</a></div>
       <div><b>Kontakt</b><a href="${tel(ORG.phone)}">${ORG.phone}</a><a href="mailto:${ORG.email}">${ORG.email}</a><span>Reg. kood ${ORG.reg}</span></div>
-      <div class="legal"><span>© ${year()} E-Service AS</span><span><a href="/privaatsus" style="display:inline">Privaatsus ja küpsised</a> · <a href="/ettevottest#toetused" style="display:inline">Toetused</a></span></div>`;
+      <div class="legal"><span>© ${year()} E-Service AS</span><span><a href="/privaatsus" class="u-dinline">Privaatsus ja küpsised</a> · <a href="/ettevottest#toetused" class="u-dinline">Toetused</a></span></div>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -85,10 +85,10 @@ ${ICONS}
     <button class="iconbtn close" type="button" aria-label="${en ? "Close menu" : "Sulge menüü"}" data-act="menu-close">${ic("i-x")}</button>
     ${menu}
     <a class="m247" href="${ORG.hotHref}"><small>${en ? "24/7 fault line" : "Rikketelefon 24/7"}</small><b>${ORG.hot}</b></a>
-    <a class="m-only btn red" href="${ctaHref}" style="margin-top:12px;border:0">${en ? "Request a quote" : "Küsi pakkumust"}</a>
+    <a class="m-only btn red u-mt12-bd0" href="${ctaHref}">${en ? "Request a quote" : "Küsi pakkumust"}</a>
   </nav>
   ${en ? "" : `<button class="iconbtn" type="button" aria-label="Otsi" data-act="search">${ic("i-search")}</button>`}
-  <a class="btn red cta-h" href="${ctaHref}"${en ? ' style="margin-left:auto"' : ""}>${en ? "Request a quote" : "Küsi pakkumust"}</a>
+  <a class="btn red cta-h${en ? " u-mlauto" : ""}" href="${ctaHref}">${en ? "Request a quote" : "Küsi pakkumust"}</a>
   <button class="iconbtn burger" type="button" aria-label="${en ? "Open menu" : "Ava menüü"}" aria-controls="menu" aria-expanded="false" data-act="menu">${ic("i-menu")}</button>
 </div></header>
 <main id="sisu" tabindex="-1">
@@ -130,11 +130,11 @@ function pageHome() {
     return { name, count: rs.length, top: top ? { title: top.title, fig: top.fig || "", figText: top.figText || top.title, cat: lib.refCat(top), tags: (top.tags || [top.service]).map(t => SVC[t] ? SVC[t].name : t), photo: top.photos[0] ? `/failid/pilt/${top.photos[0]}` : "" } : null }; });
   const body = `
   <section class="hero"><div class="wrap in">
-    <div class="txt"><span class="eyebrow" style="color:var(--lime)">Elektritööd alates 1992</span>
+    <div class="txt"><span class="eyebrow u-clime">Elektritööd alates 1992</span>
       <h1>Kindel ühendus igas lahenduses.</h1>
       <p>Ehitame, projekteerime ja hoiame töös elektripaigaldisi pistikupesast elektrivõrguni.</p>
-      <span class="eyebrow" style="color:var(--lime)">Üle Eesti, ööpäev läbi</span></div>
-    <div class="img" style="background-image:url('${esc(hero.url)}')" role="img" aria-label="${esc(hero.alt)}"></div>
+      <span class="eyebrow u-clime">Üle Eesti, ööpäev läbi</span></div>
+    <div class="img"><img src="${esc(hero.url)}" alt="${esc(hero.alt)}"></div>
   </div>${heroBand(false)}</section>
   <nav class="paths" aria-label="Kiirvalikud"><div class="wrap pg">
     <a href="/teenused/elektritood">${ic("i-tower")}<small>Ehitus</small><b>Uus objekt</b><span>Elektritööd, projekt, liitumine</span></a>
@@ -157,11 +157,11 @@ function pageHome() {
     <div class="logos" id="clients">${clients.map((c, i) => `<a class="cl" href="/tehtud-tood?klient=${encodeURIComponent(c.name)}" data-cl="${i}" aria-expanded="false">${esc(c.name)}</a>`).join("")}</div>
     <script type="application/json" id="es-clients">${JSON.stringify(clients).replace(/</g, "\\u003c")}</script>
   </div></section>
-  <section class="career"><div class="txt"><span class="eyebrow" style="color:var(--ink)">Karjäär</span><h2>Tee tööd, mille tulemus jääb aastakümneteks.</h2>
+  <section class="career"><div class="txt"><span class="eyebrow u-cink">Karjäär</span><h2>Tee tööd, mille tulemus jääb aastakümneteks.</h2>
     <p>Ootame elektrikuid, insenere ja praktikante.<br>Toetame erialatudengeid stipendiumitega.</p>
     <div class="perks"><span>${ic("i-pin")}Objektid üle Eesti</span><span>${ic("i-grad")}Stipendiumid ja praktika</span><span>${ic("i-users")}160+ kolleegi</span></div>
-    <a class="btn red" style="justify-self:start" href="/karjaar">Töö ja praktika</a></div>
-    <div class="img" style="background-image:url('${esc(career.url)}')" role="img" aria-label="${esc(career.alt)}"></div></section>
+    <a class="btn red u-jsstart" href="/karjaar">Töö ja praktika</a></div>
+    <div class="img"><img src="${esc(career.url)}" alt="${esc(career.alt)}"></div></section>
   ${ctaBand()}`;
   return layout({ title: "Elektritööd alates 1992", desc: "Ehitame, projekteerime ja hoiame töös elektripaigaldisi pistikupesast elektrivõrguni. Üle Eesti, ööpäev läbi.", body, canonical: "/", alt: "/en" });
 }
@@ -172,8 +172,8 @@ function pageServices() {
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <span aria-current="page">Teenused</span></nav>
     <div class="row"><div><h1>Teenused</h1><p class="lede">Ehitame ja paigaldame uusi lahendusi ning hoiame olemasolevaid paigaldisi töös.</p></div></div></div></div>
   <section class="sec"><div class="wrap">
-    ${Object.entries(GROUPS).map(([k, t]) => `<h2 class="gh" id="${k}">${t}</h2><div class="grid3" style="margin-bottom:36px">${ES.SERVICES.filter(s => s.group === k).map(card).join("")}</div>`).join("")}
-    <a class="svcard" href="/paring/abi" style="border-style:dashed;max-width:520px">${ic("i-chat")}<h3>Ei tea, milline teenus sobib?</h3><p>Kirjeldage vajadust oma sõnadega ja suuname päringu õigele inimesele.</p><span class="go">Vajan abi teenuse valikul →</span></a>
+    ${Object.entries(GROUPS).map(([k, t]) => `<h2 class="gh" id="${k}">${t}</h2><div class="grid3 u-mb36">${ES.SERVICES.filter(s => s.group === k).map(card).join("")}</div>`).join("")}
+    <a class="svcard u-bdsdashed-maxw520" href="/paring/abi">${ic("i-chat")}<h3>Ei tea, milline teenus sobib?</h3><p>Kirjeldage vajadust oma sõnadega ja suuname päringu õigele inimesele.</p><span class="go">Vajan abi teenuse valikul →</span></a>
   </div></section>`;
   return layout({ title: "Teenused", desc: "E-Service AS teenused: projekteerimine, elektritööd, päikesejaamad, akusüsteemid, autolaadijad, käit ja hooldus, rikketööd 24/7, järelevaataja, mõõtelabor, raamlepingud, tuuleparkide hooldus.", body, nav: "teenused", canonical: "/teenused", alt: "/en/services" });
 }
@@ -191,9 +191,9 @@ function serviceBody(s, related, lang = "et", refs = []) {
   const relOk = ES.relSort(related || []).filter(([r]) => ES.SERVICES.includes(SVC[r]) && (!en || cms.enName(r)));
   const notInc = s.notIncluded || [], c = s.contact || {};
   return `<div class="svp-hero"><div class="wrap"><nav class="crumb" aria-label="${en ? "Breadcrumb" : "Asukoht"}"><a href="${en ? "/en" : "/"}">${H.home}</a> › <a href="${en ? "/en/services" : "/teenused"}">${H.svcs}</a> › ${en ? GROUPS_EN[s.group] : GROUPS[s.group]} › <span aria-current="page">${esc(s.name)}</span></nav>
-    <div class="ph row" style="padding:0;background:none"><div><h1 style="font-size:clamp(30px,4.2vw,46px);margin-bottom:12px">${esc(s.name)}</h1><p class="lede">${esc(s.lead)}</p></div></div></div></div>
+    <div class="ph row u-p0-bgnone"><div><h1 class="u-fscl30_4_2vw_46-mb12">${esc(s.name)}</h1><p class="lede">${esc(s.lead)}</p></div></div></div></div>
   <div class="wrap"><div class="benefits">${(s.facts || []).map(([i, b, d]) => `<div>${ic(i)}<p><b>${esc(b)}</b>${esc(d)}</p></div>`).join("")}</div></div>
-  <section class="sec" style="padding-top:44px"><div class="wrap sv-grid">
+  <section class="sec u-pt44"><div class="wrap sv-grid">
     <div>
       <div class="block"><h2>${H.q1}</h2><p>${esc(s.problem)}</p>${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}</div>
       <div class="block"><h2>${H.q2}</h2><div class="who-list">${(s.forWho || []).map(x => `<span>${ic(whoIcon(x))}${esc(x)}</span>`).join("")}</div></div>
@@ -236,14 +236,14 @@ function pageCompany() {
     <div class="facts"><div><b>30+</b>aastat</div><div><b>350+</b>käiduobjekti</div><div><b>160+</b>töötajat</div><div><b>15 mln €+</b>aastakäive</div></div>
   </div></div>
   <section class="sec soft"><div class="wrap two">
-    <div><h2 style="font-size:28px;margin-bottom:16px">Ajalugu</h2><ul class="timeline">${hist.map(([y, t]) => `<li><b>${y}</b><span>${t}</span></li>`).join("")}</ul></div>
-    <div style="display:grid;gap:28px;align-content:start">
-      <div><h3 style="margin-bottom:8px">Juhtimine</h3><p>Kaupo Peetmaa on ettevõtte asutaja, ainuomanik ja juhatuse liige. Krister Peetmaa on juhatuse liige ja tegevjuht, ettevõttes alates 1994. aastast.</p></div>
-      <div><h3 style="margin-bottom:8px">Liikmelisus</h3><ul class="checks">${["Eesti Elektritööde Ettevõtjate Liit (EETEL); Krister Peetmaa on nõukogu esimees", "Eesti Kaubandus-Tööstuskoda", "Eesti Maksumaksjate Liit"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div>
-      <div><h3 style="margin-bottom:8px">Toetame</h3><p>Spordiklubisid ja -projekte, erialatudengite stipendiume TalTechis ja TTK-s ning elektrivaldkonna üritust POSITRON.</p></div>
+    <div><h2 class="u-fs28-mb16">Ajalugu</h2><ul class="timeline">${hist.map(([y, t]) => `<li><b>${y}</b><span>${t}</span></li>`).join("")}</ul></div>
+    <div class="u-dgrid-gap28-acstart">
+      <div><h3 class="u-mb8">Juhtimine</h3><p>Kaupo Peetmaa on ettevõtte asutaja, ainuomanik ja juhatuse liige. Krister Peetmaa on juhatuse liige ja tegevjuht, ettevõttes alates 1994. aastast.</p></div>
+      <div><h3 class="u-mb8">Liikmelisus</h3><ul class="checks">${["Eesti Elektritööde Ettevõtjate Liit (EETEL); Krister Peetmaa on nõukogu esimees", "Eesti Kaubandus-Tööstuskoda", "Eesti Maksumaksjate Liit"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div>
+      <div><h3 class="u-mb8">Toetame</h3><p>Spordiklubisid ja -projekte, erialatudengite stipendiume TalTechis ja TTK-s ning elektrivaldkonna üritust POSITRON.</p></div>
     </div></div></section>
   <section class="sec"><div class="wrap"><div class="grid3"><a class="svcard" href="/padevused">${ic("i-award")}<h3>Pädevused ja sertifikaadid</h3><p>Akrediteeringud, liikmelisus ja dokumendid hangeteks.</p><span class="go">Vaata →</span></a><a class="svcard" href="/ohutus">${ic("i-shield")}<h3>Ohutus ja kvaliteet</h3><p>Põhimõtted ja dokumendid.</p><span class="go">Vaata →</span></a><a class="svcard" href="/tehtud-tood">${ic("i-bldg")}<h3>Tehtud tööd</h3><p>Objektid, mille kliendid on lubanud avaldada.</p><span class="go">Vaata →</span></a></div></div></section>
-  <section class="sec" id="toetused"><div class="wrap"><h2 style="font-size:24px;margin-bottom:12px">Toetused ja projektid</h2>
+  <section class="sec" id="toetused"><div class="wrap"><h2 class="u-fs24-mb12">Toetused ja projektid</h2>
     <ul class="checks"><li>${ic("i-check")}<span>Digitaliseerimise teekaart: toetus 8750 €, Euroopa Regionaalarengu Fondi kaasrahastusel.</span></li>
     <li>${ic("i-check")}<span>Ettevõtte digipöörde projekt: kogumaksumus 241 085,97 €, rahastus ELi taasterahastust (NextGenerationEU). Eesmärk on kasvatada töötaja kohta loodavat lisandväärtust üle 10%.</span></li></ul>
   </div></section>${ctaBand()}`;
@@ -255,26 +255,26 @@ function docList(cat) {
 }
 function pageCompetence() {
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <a href="/ettevottest">Ettevõttest</a> › <span aria-current="page">Pädevused ja sertifikaadid</span></nav><h1>Pädevused ja sertifikaadid</h1><p class="lede">Dokumendid hangeteks ja koostööpartneritele.</p></div></div>
-  <section class="sec"><div class="wrap two"><div><h2 style="font-size:24px;margin-bottom:12px">Akrediteering</h2><ul class="checks"><li>${ic("i-award")}<span>Mõõtelabor on akrediteeritud alates 2003. aastast (Eesti Akrediteerimiskeskus, L121).</span></li><li>${ic("i-sun")}<span>2022. aastal esimene Eesti labor, mis on akrediteeritud päikeseelektrisüsteemide mõõtmiseks.</span></li></ul>
-    <h2 style="font-size:24px;margin:24px 0 12px">Liikmelisus</h2><ul class="checks">${["Eesti Elektritööde Ettevõtjate Liit (EETEL)", "Eesti Kaubandus-Tööstuskoda", "Eesti Maksumaksjate Liit"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div>
-    <div><h2 style="font-size:24px;margin-bottom:12px">Dokumendid</h2>${docList("padevused")}</div></div></section>`;
+  <section class="sec"><div class="wrap two"><div><h2 class="u-fs24-mb12">Akrediteering</h2><ul class="checks"><li>${ic("i-award")}<span>Mõõtelabor on akrediteeritud alates 2003. aastast (Eesti Akrediteerimiskeskus, L121).</span></li><li>${ic("i-sun")}<span>2022. aastal esimene Eesti labor, mis on akrediteeritud päikeseelektrisüsteemide mõõtmiseks.</span></li></ul>
+    <h2 class="u-fs24-m24_0_12">Liikmelisus</h2><ul class="checks">${["Eesti Elektritööde Ettevõtjate Liit (EETEL)", "Eesti Kaubandus-Tööstuskoda", "Eesti Maksumaksjate Liit"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div>
+    <div><h2 class="u-fs24-mb12">Dokumendid</h2>${docList("padevused")}</div></div></section>`;
   return layout({ title: "Pädevused ja sertifikaadid", desc: "E-Service AS akrediteeringud, pädevused, sertifikaadid ja liikmelisus.", body, nav: "ettevottest", canonical: "/padevused", alt: "/en/about" });
 }
 function pageSafety() {
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <a href="/ettevottest">Ettevõttest</a> › <span aria-current="page">Ohutus ja kvaliteet</span></nav><h1>Ohutus ja kvaliteet</h1></div></div>
-  <section class="sec"><div class="wrap two"><div><p class="lede">Töötame ohutult ja kokkulepitud kvaliteediga. Põhimõtted ja kehtivad dokumendid on kõrval.</p></div><div><h2 style="font-size:24px;margin-bottom:12px">Dokumendid</h2>${docList("ohutus")}</div></div></section>`;
+  <section class="sec"><div class="wrap two"><div><p class="lede">Töötame ohutult ja kokkulepitud kvaliteediga. Põhimõtted ja kehtivad dokumendid on kõrval.</p></div><div><h2 class="u-fs24-mb12">Dokumendid</h2>${docList("ohutus")}</div></div></section>`;
   return layout({ title: "Ohutus ja kvaliteet", desc: "E-Service AS ohutuse ja kvaliteedi põhimõtted ning dokumendid.", body, nav: "ettevottest", canonical: "/ohutus", alt: "/en/about" });
 }
 const PEOPLE = [["Krister Peetmaa", "Juhatuse liige, tegevjuht", "krister@eservice.ee", "+372 512 3006"], ["Madis Hunt", "Äriarendusjuht", "madis.hunt@eservice.ee", "+372 512 3033"], ["Vaido Sooäär", "Ehitusosakonna juht", "vaido@eservice.ee", "+372 512 3043"], ["Evgeny Emeliyanov", "Käiduosakonna juht", "evgeny@eservice.ee", "+372 512 3014"], ["Indrek Lillemäe", "Projekteerimisosakonna juht", "indrek.lillemae@eservice.ee", "+372 512 3057"], ["Priit Paltmann", "Võrguhoolduse osakonna juht", "priit.paltmann@eservice.ee", "+372 512 3002"], ["Andre Lindvest", "Targa võrgu osakonna juht", "andre.lindvest@eservice.ee", "+372 512 3005"], ["Ahti Sillat", "Mõõtelabori juht", "ahti@eservice.ee", "+372 512 3004"], ["Kristina Straukaite", "Personalijuht", "cv@eservice.ee", "+372 512 3017"]];
 function pageContact() {
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <span aria-current="page">Kontakt</span></nav>
     <div class="row"><div><h1>Kontakt</h1><p class="lede">Hinnapäringu saatmiseks kasutage lehe ülaosas nuppu „Küsi pakkumust“. Päring jõuab kohe õige inimeseni.</p></div></div></div></div>
-  <section class="sec"><div class="wrap" style="display:grid;gap:36px">
-    <div class="card hot" style="max-width:520px"><small>Rike või avarii</small><a href="${ORG.hotHref}">${ORG.hot}</a><small>Operatiivtelefon 24/7</small></div>
-    <div class="offices">${ORG.offices.map(x => `<div class="card"><h3>${x.city}</h3>${x.note ? `<small style="color:var(--muted)">${x.note}</small>` : ""}<p>${x.addr}</p><a class="l" href="${tel(x.phone)}">${ic("i-phone")}${x.phone}</a><a class="l" href="mailto:${x.email}">${ic("i-mail")}${x.email}</a></div>`).join("")}</div>
-    <div><h2 style="font-size:26px;margin-bottom:14px">Kontaktisikud</h2><div class="tblw"><table class="resp"><thead><tr><th>Nimi</th><th>Ametikoht</th><th>E-post</th><th>Telefon</th></tr></thead><tbody>
+  <section class="sec"><div class="wrap u-dgrid-gap36">
+    <div class="card hot u-maxw520"><small>Rike või avarii</small><a href="${ORG.hotHref}">${ORG.hot}</a><small>Operatiivtelefon 24/7</small></div>
+    <div class="offices">${ORG.offices.map(x => `<div class="card"><h3>${x.city}</h3>${x.note ? `<small class="u-cmuted">${x.note}</small>` : ""}<p>${x.addr}</p><a class="l" href="${tel(x.phone)}">${ic("i-phone")}${x.phone}</a><a class="l" href="mailto:${x.email}">${ic("i-mail")}${x.email}</a></div>`).join("")}</div>
+    <div><h2 class="u-fs26-mb14">Kontaktisikud</h2><div class="tblw"><table class="resp"><thead><tr><th>Nimi</th><th>Ametikoht</th><th>E-post</th><th>Telefon</th></tr></thead><tbody>
       ${PEOPLE.map(p => `<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td><a href="mailto:${p[2]}">${p[2]}</a></td><td><a href="${tel(p[3])}">${p[3]}</a></td></tr>`).join("")}</tbody></table></div></div>
-    <div><h2 style="font-size:22px;margin-bottom:10px">Rekvisiidid</h2><p>${ORG.name} · Registrikood ${ORG.reg} · KMKR ${ORG.vat} · Salve tn 2a, Tallinn 11612</p></div>
+    <div><h2 class="u-fs22-mb10">Rekvisiidid</h2><p>${ORG.name} · Registrikood ${ORG.reg} · KMKR ${ORG.vat} · Salve tn 2a, Tallinn 11612</p></div>
   </div></section>`;
   return layout({ title: "Kontakt", desc: `E-Service AS kontaktid: Tallinn, Tartu, Pärnu. Rikketelefon 24/7 ${ORG.hot}, ${ORG.email}.`, body, nav: "kontakt", canonical: "/kontakt", alt: "/en/contact" });
 }
@@ -287,10 +287,10 @@ function pageCareer() {
     employmentType: j.type === "Täistööaeg" ? "FULL_TIME" : j.type === "Osaline tööaeg" ? "PART_TIME" : j.type === "Praktika" ? "INTERN" : "TEMPORARY",
     hiringOrganization: { "@type": "Organization", name: ORG.name }, jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: j.location || "Tallinn", addressCountry: "EE" } } }));
   const body = `<div class="ph lime"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <span aria-current="page">Karjäär</span></nav><h1>Töö ja praktika</h1><p class="lede">Ootame elektrikuid, insenere ja praktikante.</p></div></div>
-    <section class="sec" style="padding-bottom:0"><div class="wrap"><h2 style="font-size:clamp(24px,3vw,32px);margin-bottom:16px">Avatud kohad</h2>
+    <section class="sec u-pb0"><div class="wrap"><h2 class="u-fscl24_3vw_32-mb16">Avatud kohad</h2>
       ${jobs.length ? `<div class="jobs">${jobs.map(j => `<article class="job"><div><h3>${esc(j.title)}</h3><p>${esc([j.location, j.type].filter(Boolean).join(" · "))}</p>${j.descr ? `<p class="jd">${esc(j.descr)}</p>` : ""}</div>
-        <div class="jr"><small>Kandideeri kuni <b>${fmtDate(j.deadline)}</b></small><a class="btn red sm" href="#apply" data-applyjob="${esc(j.title)}">Kandideeri</a></div></article>`).join("")}</div><p class="note" style="max-width:640px;margin-top:16px">Ei näe sobivat ametikohta? Täida siiski kandideerimisvorm ning hoiame Sind tulevaste võimaluste jaoks meeles.</p>`
-      : `<p class="note" style="max-width:640px">Praegu on kõik ametikohad täidetud, kuid oleme alati huvitatud kohtuma heade spetsialistidega. Täida kandideerimisvorm ning hoiame Sind tulevaste võimaluste jaoks meeles.</p>`}
+        <div class="jr"><small>Kandideeri kuni <b>${fmtDate(j.deadline)}</b></small><a class="btn red sm" href="#apply" data-applyjob="${esc(j.title)}">Kandideeri</a></div></article>`).join("")}</div><p class="note u-maxw640-mt16">Ei näe sobivat ametikohta? Täida siiski kandideerimisvorm ning hoiame Sind tulevaste võimaluste jaoks meeles.</p>`
+      : `<p class="note u-maxw640">Praegu on kõik ametikohad täidetud, kuid oleme alati huvitatud kohtuma heade spetsialistidega. Täida kandideerimisvorm ning hoiame Sind tulevaste võimaluste jaoks meeles.</p>`}
     </div></section>
     <section class="sec"><div class="wrap sv-grid">
       <div><div class="fbox" id="apply" aria-live="polite" data-maxmb="${maxMB}"><noscript><p>Kandideerimisvorm vajab JavaScripti. Saada CV aadressile <a href="mailto:cv@eservice.ee">cv@eservice.ee</a>.</p></noscript></div></div>
@@ -313,7 +313,7 @@ function pageRefs(q = {}) {
     ${svcs.length ? `<nav class="svcflt" aria-label="Filtreeri teenuse järgi"><a href="${qs("", f.c)}"${!f.s ? ' aria-current="true"' : ""}>${ic("i-layers")}Kõik</a>${svcs.map(sv => `<a href="${qs(sv.slug, f.c)}"${f.s === sv.slug ? ' aria-current="true"' : ""}>${ic(sv.icon)}${esc(sv.name)}</a>`).join("")}</nav>` : ""}
     <div class="flts">${f.c ? `<span class="rfchip">Klient: <b>${esc(f.c)}</b><a href="${qs(f.s, "")}" aria-label="Eemalda kliendi filter">×</a></span>` : ""}</div>
     ${list.length ? `<div class="refgrid">${list.map(r => `<a class="refc" href="/tehtud-tood/${esc(r.id)}">${r.photos[0] ? `<span class="ri"><img src="/failid/pilt/${esc(r.photos[0])}" alt="" loading="lazy">${lib.refCat(r) ? `<span class="catlbl">${esc(lib.refCat(r))}</span>` : ""}</span>` : ""}<div><small>${esc(r.client || "")}</small><h3>${esc(r.title)}</h3><p>${esc([r.client, r.scope, r.time].filter(Boolean).join(" · "))}</p></div></a>`).join("")}</div>`
-      : `<p class="note" style="max-width:640px">${pub.length ? "Valitud filtritega objekte ei leitud." : "Referentsid avaldatakse kliendi loal. Küsige meilt teie valdkonna sarnaseid töid: helistage " + ORG.phone + "."}</p>`}
+      : `<p class="note u-maxw640">${pub.length ? "Valitud filtritega objekte ei leitud." : "Referentsid avaldatakse kliendi loal. Küsige meilt teie valdkonna sarnaseid töid: helistage " + ORG.phone + "."}</p>`}
   </div></section>${ctaBand()}`;
   return layout({ title: "Tehtud tööd", desc: "E-Service AS referentsid: elektritööd, päikesejaamad, käit ja hooldus, mõõtmised.", body, nav: "tehtud-tood", canonical: "/tehtud-tood", alt: "/en/about" });
 }
@@ -334,12 +334,12 @@ function pageRef(id) {
 function pagePrivacy() {
   const st = lazy("cms").settings();
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Asukoht"><a href="/">Avaleht</a> › <span aria-current="page">Privaatsus</span></nav><h1>Privaatsus ja küpsised</h1><p class="lede">Kuidas ${ORG.name} kodulehe kaudu saadud andmeid kasutab.</p></div></div>
-  <section class="sec"><div class="wrap" style="max-width:780px;display:grid;gap:22px">
-    <div><h2 style="font-size:22px;margin-bottom:8px">Vastutav töötleja</h2><p>${ORG.name}, registrikood ${ORG.reg}, Salve tn 2a, Tallinn 11612, <a href="mailto:${ORG.email}">${ORG.email}</a>.</p></div>
-    <div><h2 style="font-size:22px;margin-bottom:8px">Päringuvormi andmed</h2><p>Päringuvormi kaudu kogume nime, e-posti, telefoni, vajadusel ettevõtte või organisatsiooni nime, teie vastused vormi küsimustele, lisainfo ja lisatud failid. Kasutame neid ainult päringule vastamiseks ja pakkumuse koostamiseks. Päring edastatakse e-postiga teenuse eest vastutavale töötajale. Päringuid säilitame kuni ${st.retentionMonths} kuud.</p></div>
-    <div><h2 style="font-size:22px;margin-bottom:8px">Kandideerimise andmed</h2><p>Kandideerimisvormi kaudu kogume nime, e-posti, telefoni, valdkonna, tutvustuse, CV ja muud lisatud failid ning soovi korral video või videolingi. Kasutame neid ainult värbamiseks. Kui te pole andnud nõusolekut andmete säilitamiseks tulevaste konkursside jaoks, kustutame need ${st.appRetentionMonths} kuu pärast; nõusoleku korral kuni ${st.retentionMonths} kuu pärast.</p></div>
-    <div><h2 style="font-size:22px;margin-bottom:8px">Teie õigused</h2><p>Teil on õigus küsida oma andmete koopiat, neid parandada või kustutada. Kirjutage <a href="mailto:${ORG.email}">${ORG.email}</a>.</p></div>
-    <div><h2 style="font-size:22px;margin-bottom:8px">Küpsised ja statistika</h2><p>Avalik koduleht ei kasuta jälgimisküpsiseid. Pooleli oleva päringuvormi vastused hoitakse ainult teie brauseris, et need ei kaoks lehte vahetades. Statistikasse loeme ainult teenuse, vormi sammu ja sündmuse liigi (nt kõne 24/7 numbrile), ilma isikuandmeteta. Halduskeskkonna sisselogimisel kasutatakse ühte vajalikku sessiooniküpsist.</p></div>
+  <section class="sec"><div class="wrap u-maxw780-dgrid-gap22">
+    <div><h2 class="u-fs22-mb8">Vastutav töötleja</h2><p>${ORG.name}, registrikood ${ORG.reg}, Salve tn 2a, Tallinn 11612, <a href="mailto:${ORG.email}">${ORG.email}</a>.</p></div>
+    <div><h2 class="u-fs22-mb8">Päringuvormi andmed</h2><p>Päringuvormi kaudu kogume nime, e-posti, telefoni, vajadusel ettevõtte või organisatsiooni nime, teie vastused vormi küsimustele, lisainfo ja lisatud failid. Kasutame neid ainult päringule vastamiseks ja pakkumuse koostamiseks. Päring edastatakse e-postiga teenuse eest vastutavale töötajale. Päringuid säilitame kuni ${st.retentionMonths} kuud.</p></div>
+    <div><h2 class="u-fs22-mb8">Kandideerimise andmed</h2><p>Kandideerimisvormi kaudu kogume nime, e-posti, telefoni, valdkonna, tutvustuse, CV ja muud lisatud failid ning soovi korral video või videolingi. Kasutame neid ainult värbamiseks. Kui te pole andnud nõusolekut andmete säilitamiseks tulevaste konkursside jaoks, kustutame need ${st.appRetentionMonths} kuu pärast; nõusoleku korral kuni ${st.retentionMonths} kuu pärast.</p></div>
+    <div><h2 class="u-fs22-mb8">Teie õigused</h2><p>Teil on õigus küsida oma andmete koopiat, neid parandada või kustutada. Kirjutage <a href="mailto:${ORG.email}">${ORG.email}</a>.</p></div>
+    <div><h2 class="u-fs22-mb8">Küpsised ja statistika</h2><p>Avalik koduleht ei kasuta jälgimisküpsiseid. Pooleli oleva päringuvormi vastused hoitakse ainult teie brauseris, et need ei kaoks lehte vahetades. Statistikasse loeme ainult teenuse, vormi sammu ja sündmuse liigi (nt kõne 24/7 numbrile), ilma isikuandmeteta. Halduskeskkonna sisselogimisel kasutatakse ühte vajalikku sessiooniküpsist.</p></div>
   </div></section>`;
   return layout({ title: "Privaatsus ja küpsised", desc: "E-Service AS kodulehe privaatsustingimused ja küpsised.", body, canonical: "/privaatsus" });
 }
@@ -350,11 +350,11 @@ function pageForm(slug, lang = "et") {
   const names = Object.fromEntries(ES.ALL_SERVICES.map(s => [s.slug, en ? cms.enName(s.slug) : s.name]));
   const live = (en ? cms.enLive() : ES.SERVICES).map(s => s.slug);
   const pub = { lang, related: ES.RELATED, names, live, maxMB: cms.settings().maxFileMB };
-  const body = `<div class="ph" style="padding-block:28px 24px"><div class="wrap"><nav class="crumb" aria-label="${en ? "Breadcrumb" : "Asukoht"}"><a href="${en ? "/en" : "/"}">${en ? "Home" : "Avaleht"}</a> › <span aria-current="page">${en ? "Request a quote" : "Päring"}</span></nav><h1 style="margin:0">${en ? "Request a quote" : "Küsi pakkumust"}</h1></div></div>
-  <section class="sec" style="padding-top:28px"><div class="wrap"><div class="fwrap"><div class="fbox" id="form" aria-live="polite" data-start="${esc(slug || "")}">
+  const body = `<div class="ph u-py28_24"><div class="wrap"><nav class="crumb" aria-label="${en ? "Breadcrumb" : "Asukoht"}"><a href="${en ? "/en" : "/"}">${en ? "Home" : "Avaleht"}</a> › <span aria-current="page">${en ? "Request a quote" : "Päring"}</span></nav><h1 class="u-m0">${en ? "Request a quote" : "Küsi pakkumust"}</h1></div></div>
+  <section class="sec u-pt28"><div class="wrap"><div class="fwrap"><div class="fbox" id="form" aria-live="polite" data-start="${esc(slug || "")}">
     <noscript><p>${en ? "The request form needs JavaScript. Email us at" : "Päringuvorm vajab JavaScripti. Kirjutage meile"} <a href="mailto:${ORG.email}">${ORG.email}</a> ${en ? "or call" : "või helistage"} ${ORG.phone}.</p></noscript>
   </div>
-  <p style="font-size:14px;color:var(--muted);margin-top:14px;text-align:center">${en ? "Fault or emergency? Call 24/7:" : "Rike või avarii? Helistage 24/7:"} <a href="${ORG.hotHref}"><b>${ORG.hot}</b></a></p></div></div></section>
+  <p class="u-fs14-cmuted-mt14-tacenter">${en ? "Fault or emergency? Call 24/7:" : "Rike või avarii? Helistage 24/7:"} <a href="${ORG.hotHref}"><b>${ORG.hot}</b></a></p></div></div></section>
   <script type="application/json" id="es-content">${JSON.stringify(pub).replace(/</g, "\\u003c")}</script>`;
   const svcName = slug && (slug === "abi" ? (en ? ES.UI.en.help : ES.HELP.name) : names[slug]);
   const base = en ? "/en/quote" : "/paring";
@@ -368,10 +368,10 @@ function pageHomeEn() {
   const lib = lazy("library"), cms = lazy("cms");
   const hero = lib.slot("hero", "/img/hero.jpg", "E-Service electrician on a pole next to a solar park, company van in front");
   const g = k => cms.enLive().filter(s => s.group === k).map(s => `<li><a href="/en/services/${s.slug}">${ic(s.icon)}${esc(cms.enName(s.slug))}</a></li>`).join("");
-  const body = `<section class="hero"><div class="wrap in"><div class="txt"><span class="eyebrow" style="color:var(--lime)">Electrical works since 1992</span><h1>Connections that last.</h1>
+  const body = `<section class="hero"><div class="wrap in"><div class="txt"><span class="eyebrow u-clime">Electrical works since 1992</span><h1>Connections that last.</h1>
       <p>We build, design and keep electrical installations running, from the socket to the power grid. Across Estonia, around the clock.</p>
       <div class="ctas"><a class="btn white" href="/en/services">Our services</a></div></div>
-    <div class="img" style="background-image:url('${esc(hero.url)}')" role="img" aria-label="${esc(hero.alt)}"></div></div>${heroBand(true)}</section>
+    <div class="img"><img src="${esc(hero.url)}" alt="${esc(hero.alt)}"></div></div>${heroBand(true)}</section>
   <nav class="paths" aria-label="Quick links"><div class="wrap pg">
     <a href="/en/services/elektritood">${ic("i-tower")}<small>Construction</small><b>New site</b><span>Electrical works, design, grid connection</span></a>
     <a href="/en/services/kait-ja-hooldus">${ic("i-tools")}<small>Facilities</small><b>Operation and maintenance</b><span>Supervisor, operation plan, 24/7</span></a>
@@ -388,8 +388,8 @@ function pageServicesEn() {
   const cms = lazy("cms");
   const card = s => `<a class="svcard" href="/en/services/${s.slug}">${ic(s.icon)}<h3>${esc(cms.enName(s.slug))}</h3><p>${esc(cms.svc(s.slug).en.pub.lead)}</p><span class="go">Read more →</span></a>`;
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/en">Home</a> › <span aria-current="page">Services</span></nav><h1>Services</h1><p class="lede">We build and install new solutions and keep existing installations running.</p></div></div>
-  <section class="sec"><div class="wrap">${Object.keys(GROUPS_EN).map(k => `<h2 class="gh">${GROUPS_EN[k]}</h2><div class="grid3" style="margin-bottom:36px">${cms.enLive().filter(s => s.group === k).map(card).join("")}</div>`).join("")}
-  <a class="svcard" href="/en/quote/abi" style="border-style:dashed;max-width:520px">${ic("i-chat")}<h3>Not sure which service fits?</h3><p>Describe your need in your own words and we will route it to the right person.</p><span class="go">I need help choosing →</span></a></div></section>`;
+  <section class="sec"><div class="wrap">${Object.keys(GROUPS_EN).map(k => `<h2 class="gh">${GROUPS_EN[k]}</h2><div class="grid3 u-mb36">${cms.enLive().filter(s => s.group === k).map(card).join("")}</div>`).join("")}
+  <a class="svcard u-bdsdashed-maxw520" href="/en/quote/abi">${ic("i-chat")}<h3>Not sure which service fits?</h3><p>Describe your need in your own words and we will route it to the right person.</p><span class="go">I need help choosing →</span></a></div></section>`;
   return layout({ lang: "en", title: "Services", desc: "E-Service AS services: electrical works, design, solar plants, batteries, EV chargers, operation and maintenance, measurement laboratory.", body, nav: "services", canonical: "/en/services", alt: "/teenused" });
 }
 function pageServiceEn(slug) {
@@ -400,16 +400,16 @@ function pageAboutEn() {
   const hist = [["1992", "The company was founded; first maintenance and repair works."], ["1995", "Medium-voltage measurement and cable fault location laboratory acquired."], ["1996", "Operation management and maintenance service started, as did cooperation with Elektrilevi."], ["2003", "The measurement laboratory was accredited."], ["2022", "The first laboratory in Estonia accredited to measure solar power systems."]];
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/en">Home</a> › <span aria-current="page">About us</span></nav><h1>A reliable partner in the electrical field</h1><p class="lede">E-Service AS is an Estonian-owned electrical engineering company founded in 1992. Our head office and base are in Nõmme, Tallinn, with a larger unit in Tartu and employees across Estonia.</p></div></div>
   <section class="sec"><div class="wrap"><div class="facts"><div><b>30+</b>years</div><div><b>350+</b>sites in operation</div><div><b>160+</b>employees</div><div><b>€15m+</b>annual turnover</div></div></div></section>
-  <section class="sec soft"><div class="wrap two"><div><h2 style="font-size:28px;margin-bottom:16px">History</h2><ul class="timeline">${hist.map(([y, x]) => `<li><b>${y}</b><span>${x}</span></li>`).join("")}</ul></div>
-    <div style="display:grid;gap:28px;align-content:start"><div><h2 style="font-size:28px;margin-bottom:12px">Mission</h2><p>To be a reliable and flexible partner in the electrical field. Our goal is to digitalise our core processes by 2027.</p></div>
-    <div><h3 style="margin-bottom:8px">Memberships</h3><ul class="checks">${["Estonian Association of Electrical Contractors (EETEL)", "Estonian Chamber of Commerce and Industry", "Estonian Taxpayers Association"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div></div></div></section>${ctaBand("en")}`;
+  <section class="sec soft"><div class="wrap two"><div><h2 class="u-fs28-mb16">History</h2><ul class="timeline">${hist.map(([y, x]) => `<li><b>${y}</b><span>${x}</span></li>`).join("")}</ul></div>
+    <div class="u-dgrid-gap28-acstart"><div><h2 class="u-fs28-mb12">Mission</h2><p>To be a reliable and flexible partner in the electrical field. Our goal is to digitalise our core processes by 2027.</p></div>
+    <div><h3 class="u-mb8">Memberships</h3><ul class="checks">${["Estonian Association of Electrical Contractors (EETEL)", "Estonian Chamber of Commerce and Industry", "Estonian Taxpayers Association"].map(x => `<li>${ic("i-check")}<span>${x}</span></li>`).join("")}</ul></div></div></div></section>${ctaBand("en")}`;
   return layout({ lang: "en", title: "About us", desc: "E-Service AS is an Estonian-owned electrical engineering company founded in 1992, headquartered in Nõmme, Tallinn, with a unit in Tartu.", body, nav: "about", canonical: "/en/about", alt: "/ettevottest" });
 }
 function pageContactEn() {
   const body = `<div class="ph"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/en">Home</a> › <span aria-current="page">Contact</span></nav><h1>Contact</h1><p class="lede">To request a quote, use the “Request a quote” button at the top of the page. Your request goes straight to the right person.</p></div></div>
-  <section class="sec"><div class="wrap" style="display:grid;gap:36px"><div class="card hot" style="max-width:520px"><small>Fault or emergency</small><a href="${ORG.hotHref}">${ORG.hot}</a><small>24/7 operations line</small></div>
+  <section class="sec"><div class="wrap u-dgrid-gap36"><div class="card hot u-maxw520"><small>Fault or emergency</small><a href="${ORG.hotHref}">${ORG.hot}</a><small>24/7 operations line</small></div>
     <div class="offices">${ORG.offices.map(x => `<div class="card"><h3>${x.city}</h3><p>${x.addr}</p><a class="l" href="${tel(x.phone)}">${ic("i-phone")}${x.phone}</a><a class="l" href="mailto:${x.email}">${ic("i-mail")}${x.email}</a></div>`).join("")}</div>
-    <div><h2 style="font-size:22px;margin-bottom:10px">Company details</h2><p>E-Service AS · Registry code ${ORG.reg} · VAT ${ORG.vat} · Salve tn 2a, Tallinn 11612, Estonia</p></div></div></section>`;
+    <div><h2 class="u-fs22-mb10">Company details</h2><p>E-Service AS · Registry code ${ORG.reg} · VAT ${ORG.vat} · Salve tn 2a, Tallinn 11612, Estonia</p></div></div></section>`;
   return layout({ lang: "en", title: "Contact", desc: `E-Service AS contacts: Tallinn, Tartu, Pärnu. 24/7 fault line ${ORG.hot}, ${ORG.email}.`, body, nav: "contact", canonical: "/en/contact", alt: "/kontakt" });
 }
 

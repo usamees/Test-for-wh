@@ -71,8 +71,8 @@
     if (F.step === "done") return renderDone();
     const steps = stepsNow(); const idx = steps.indexOf(F.step); let html = "";
     const pct = Math.round(((idx < 0 ? 0 : idx) / (steps.length - 1)) * 100);
-    html += `<div class="fhead">${F.svc ? `<span class="chip">${T("Teenus", "service")}: <b>${esc(sName(F.svc))}</b><button type="button" data-act="chg-svc">${T("Muuda", "change")}</button></span>` : `<span></span>`}<span style="font-size:14px;color:var(--muted)">${T("Samm", "step")} ${idx + 1}</span></div>
-    <div class="bar" role="progressbar" aria-label="${T("Vormi edenemine", "step")}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
+    html += `<div class="fhead">${F.svc ? `<span class="chip">${T("Teenus", "service")}: <b>${esc(sName(F.svc))}</b><button type="button" data-act="chg-svc">${T("Muuda", "change")}</button></span>` : `<span></span>`}<span class="u-fs14-cmuted">${T("Samm", "step")} ${idx + 1}</span></div>
+    <div class="bar" role="progressbar" aria-label="${T("Vormi edenemine", "step")}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i data-pct="${pct}"></i></div>`;
     if (F.step === "svc") {
       const opts = [...E.SERVICES.map(s => ({ v: s.slug, l: sName(s.slug), icon: s.icon, sub: EN ? GROUPS_EN[s.group] : GROUPS[s.group] })), { v: "abi", l: T(HELP.name, "help"), icon: "i-chat", cls: "help", sub: T("Kirjelda vajadust oma sõnadega", "helpSub") }];
       html += `<fieldset><legend id="lg">${T("Millise teenuse kohta soovid päringut saata?", "svcQ")}</legend><div class="seg">${optHtml("svc", opts, F.svc)}${EN ? "" : `<a class="optl" href="/karjaar">${ic("i-hat")}<b>Tööle või praktikale</b><small>Avab kandideerimisvormi</small></a>`}</div><p class="err" id="e_svc" role="alert"></p></fieldset>`;
@@ -84,25 +84,25 @@
       ${ct === "private" ? "" : `<div class="fld"><label for="c_company">${orgL}${ct ? " *" : opt}</label><input type="text" id="c_company" autocomplete="organization" maxlength="200" value="${esc(c.company)}"><p class="err" id="e_c_company"></p></div>`}
       <div class="fld"><label for="c_email">${T("E-post", "email")} *</label><input type="email" id="c_email" autocomplete="email" inputmode="email" maxlength="254" value="${esc(c.email)}"><p class="err" id="e_c_email"></p></div>
       <div class="fld"><label for="c_phone">${T("Telefon", "phone")} *</label><input type="tel" id="c_phone" autocomplete="tel" inputmode="tel" maxlength="40" value="${esc(c.phone)}"><p class="err" id="e_c_phone"></p></div></div>
-      <fieldset class="fld"><legend style="font:500 15px var(--display);margin-bottom:6px">${T("Eelistatud kontaktiviis", "pref")}</legend><div class="opts two-col">${optHtml("c_pref", [{ v: "email", l: T("E-post", "emailPref") }, { v: "tel", l: T("Telefon", "telPref") }], c.pref)}</div></fieldset>
-      <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="c_website">Veebileht</label><input type="text" id="c_website" tabindex="-1" autocomplete="off"></div>
+      <fieldset class="fld"><legend class="u-font500_15_display-mb6">${T("Eelistatud kontaktiviis", "pref")}</legend><div class="opts two-col">${optHtml("c_pref", [{ v: "email", l: T("E-post", "emailPref") }, { v: "tel", l: T("Telefon", "telPref") }], c.pref)}</div></fieldset>
+      <div aria-hidden="true" class="u-posabsolute-leftn9999"><label for="c_website">Veebileht</label><input type="text" id="c_website" tabindex="-1" autocomplete="off"></div>
       <label class="cons"><input type="checkbox" id="c_consent" ${c.consent ? "checked" : ""}><span>${T("Nõustun, et E-Service AS töötleb minu andmeid päringule vastamiseks.", "consent")} <a href="/privaatsus" target="_blank" rel="noopener">${T("Privaatsustingimused", "privacy")}</a></span></label><p class="err" id="e_c_consent"></p>`;
     } else if (F.step === "summary") {
       html += summaryHtml();
     } else {
       const q = qById(F.step);
       if (q.type === "info") {
-        html += `<div class="info ${q.tone}" id="lg" tabindex="-1">${q.tone === "hot" ? `<b style="font:600 20px var(--display)">${T("Vajate kohe abi?", "needNow")}</b>` : ""}<p>${esc(infoT(q))}</p>${q.tone === "hot" ? `<a class="btn red" href="${ORG.hotHref}">${ic("i-phone")}${T("Helista " + ORG.hot, "callNow")}</a><p style="font-size:14px;color:#C9CED6">${T("Võite päringu ka edasi täita, kui soovite lisaks kirjalikku pöördumist.", "contForm")}</p>` : ""}</div>`;
+        html += `<div class="info ${q.tone}" id="lg" tabindex="-1">${q.tone === "hot" ? `<b class="u-font600_20_display">${T("Vajate kohe abi?", "needNow")}</b>` : ""}<p>${esc(infoT(q))}</p>${q.tone === "hot" ? `<a class="btn red" href="${ORG.hotHref}">${ic("i-phone")}${T("Helista " + ORG.hot, "callNow")}</a><p class="u-fs14-cxC9CED6">${T("Võite päringu ka edasi täita, kui soovite lisaks kirjalikku pöördumist.", "contForm")}</p>` : ""}</div>`;
       } else if (q.type === "choice") {
         html += `<fieldset><legend id="lg">${esc(qT(q))}</legend><div class="opts ${q.opts.length > 4 ? "two-col" : ""}">${optHtml(q.id, q.opts.map(o => ({ ...o, l: oT(q, o) })), F.a[q.id])}</div><p class="err" id="e_${q.id}" role="alert"></p></fieldset>`;
       } else if (q.type === "multi") {
         const cur = F.a[q.id] || [];
-        html += `<fieldset><legend id="lg">${esc(qT(q))}</legend><p style="color:var(--muted);margin:-8px 0 16px">${esc(EN ? `${UI.en.extraHint} “${sName(F.svc)}”.` : q.hint)}</p><div class="opts">${q.opts.map((x, i) => `<div class="opt chk"><input type="checkbox" name="${q.id}" id="${q.id}_${i}" value="${esc(x.v)}" ${cur.includes(x.v) ? "checked" : ""}><label for="${q.id}_${i}"><span class="t"><b>${esc(oT(q, x))}</b><small>${esc(EN ? REL_EN[x.sub] || x.sub : x.sub)}</small></span></label></div>`).join("")}</div></fieldset>`;
+        html += `<fieldset><legend id="lg">${esc(qT(q))}</legend><p class="u-cmuted-mn8_0_16">${esc(EN ? `${UI.en.extraHint} “${sName(F.svc)}”.` : q.hint)}</p><div class="opts">${q.opts.map((x, i) => `<div class="opt chk"><input type="checkbox" name="${q.id}" id="${q.id}_${i}" value="${esc(x.v)}" ${cur.includes(x.v) ? "checked" : ""}><label for="${q.id}_${i}"><span class="t"><b>${esc(oT(q, x))}</b><small>${esc(EN ? REL_EN[x.sub] || x.sub : x.sub)}</small></span></label></div>`).join("")}</div></fieldset>`;
       } else if (q.type === "select") {
         html += `<div class="fld"><label class="qlabel" for="${q.id}" id="lg">${esc(qT(q))}</label><select id="${q.id}"><option value="">${T("Vali maakond", "pickCounty")}</option>${q.opts.map(x => `<option value="${esc(x.v)}" ${F.a[q.id] === x.v ? "selected" : ""}>${esc(oT(q, x))}</option>`).join("")}</select><p class="err" id="e_${q.id}" role="alert"></p></div>`;
       } else {
         const ph = EN ? (q.id === "help_desc" ? UI.en.phHelp : UI.en.phDesc) : q.ph;
-        html += `<div class="fld"><label class="qlabel" for="${q.id}" id="lg">${esc(qT(q))}${q.req ? "" : ` <span class="hint" style="font-size:15px;font-weight:400">${T("(valikuline)", "optional")}</span>`}</label><textarea id="${q.id}" maxlength="4000" placeholder="${esc(ph)}">${esc(F.a[q.id])}</textarea><p class="err" id="e_${q.id}" role="alert"></p></div>
+        html += `<div class="fld"><label class="qlabel" for="${q.id}" id="lg">${esc(qT(q))}${q.req ? "" : ` <span class="hint u-fs15-fw400">${T("(valikuline)", "optional")}</span>`}</label><textarea id="${q.id}" maxlength="4000" placeholder="${esc(ph)}">${esc(F.a[q.id])}</textarea><p class="err" id="e_${q.id}" role="alert"></p></div>
         ${q.files ? `<div class="fld"><label for="files">${T("Lisa failid", "filesL")} <span class="hint">${T("(joonised, PDF; kuni", "filesH")} ${PUB.maxMB} MB)</span></label><input type="file" id="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.webp,.dwg,.dxf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt,.zip"><p class="files">${filesText()}</p><p class="err" id="e_files" role="alert"></p></div>` : ""}`;
       }
     }
@@ -112,6 +112,7 @@
       ${isSum ? `<button type="button" class="btn red" data-act="submit" id="sendbtn">${T("Saada päring", "send")}</button>` : auto ? "" : `<button type="button" class="btn red" data-act="next">${T("Edasi →", "next")}</button>`}</div>` : "";
     html += `<div id="sendmsg"></div>`;
     box.innerHTML = html;
+    const barI = $(".bar i", box); if (barI) barI.style.width = barI.dataset.pct + "%";
     if (focus) {
       const l = $("#lg", box);
       if (l) { if (!l.hasAttribute("tabindex")) l.setAttribute("tabindex", "-1"); l.focus({ preventScroll: true }); }
@@ -138,9 +139,9 @@
   }
 
   function renderDone() {
-    box.innerHTML = `<div class="done"><span class="ok">${ic("i-check")}</span><h2 class="qlabel" id="lg" tabindex="-1" style="margin:0">${T("Päring on vastu võetud", "doneT")}</h2>
-    <p>${T("Päringu tunnus", "doneId")}</p><code>${esc(F.sentId)}</code><p style="max-width:46ch">${T("Päring jõudis meie süsteemi ja edastatakse teenuse eest vastutavale inimesele. Saatsime kinnituse ka teie e-postile. Kiire abi korral helistage 24/7 numbrile", "doneP")} <a href="${ORG.hotHref}">${esc(ORG.hot)}</a>.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" type="button" data-act="new">${T("Uus päring", "newReq")}</button><a class="btn red" href="${EN ? "/en" : "/"}">${T("Avalehele", "home")}</a></div></div>`;
+    box.innerHTML = `<div class="done"><span class="ok">${ic("i-check")}</span><h2 class="qlabel u-m0" id="lg" tabindex="-1">${T("Päring on vastu võetud", "doneT")}</h2>
+    <p>${T("Päringu tunnus", "doneId")}</p><code>${esc(F.sentId)}</code><p class="u-maxw46ch">${T("Päring jõudis meie süsteemi ja edastatakse teenuse eest vastutavale inimesele. Saatsime kinnituse ka teie e-postile. Kiire abi korral helistage 24/7 numbrile", "doneP")} <a href="${ORG.hotHref}">${esc(ORG.hot)}</a>.</p>
+    <div class="u-dflex-gap10-fxwwrap-jccenter"><button class="btn ghost" type="button" data-act="new">${T("Uus päring", "newReq")}</button><a class="btn red" href="${EN ? "/en" : "/"}">${T("Avalehele", "home")}</a></div></div>`;
     $("#lg", box).focus();
   }
 

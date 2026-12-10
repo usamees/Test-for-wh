@@ -22,23 +22,53 @@ app.disable("x-powered-by");
 if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY === "true" ? true : process.env.TRUST_PROXY);
 
 // Turvapäised
+const PROD = process.env.NODE_ENV === "production";
+const FORCE_HTTPS = process.env.FORCE_HTTPS === "true";
+// HSTS saadetakse alati (brauserid arvestavad seda ainult HTTPS-i kaudu); HSTS_MAX_AGE=0 lülitab välja.
+const HSTS_MAX_AGE = Number.parseInt(process.env.HSTS_MAX_AGE ?? "31536000", 10);
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(PROD || FORCE_HTTPS ? ["upgrade-insecure-requests"] : [])
+].join("; ");
+const PERMISSIONS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()";
+
+// FORCE_HTTPS=true: HTTP-päringud suunatakse HTTPS-ile (proksi taga vajab TRUST_PROXY-t, muidu on req.secure alati false)
+if (FORCE_HTTPS) {
+  app.use((req, res, next) => {
+    if (req.secure || req.path === "/health" || req.path.startsWith("/health/")) return next();
+    if (req.method !== "GET" && req.method !== "HEAD") return res.status(403).type("text").send("HTTPS on kohustuslik");
+    const base = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).origin : `https://${req.hostname}`;
+    res.redirect(301, base.replace(/^http:/, "https:") + req.originalUrl);
+  });
+}
+
 app.use((req, res, next) => {
   res.set({
-    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+    "Permissions-Policy": PERMISSIONS,
+    "Cross-Origin-Opener-Policy": "same-origin"
   });
   // Testkeskkond (nt test.eservice.ee): otsingumootorid ei indekseeri
   if (process.env.NOINDEX === "true") res.set("X-Robots-Tag", "noindex, nofollow");
-  if (process.env.NODE_ENV === "production") res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  if (HSTS_MAX_AGE > 0) res.set("Strict-Transport-Security", `max-age=${HSTS_MAX_AGE}; includeSubDomains`);
   next();
 });
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, "public"), { maxAge: process.env.NODE_ENV === "production" ? "7d" : 0 }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: PROD ? "7d" : 0 }));
 
 app.use("/health", healthRoutes);
 app.use("/api", apiRoutes);
