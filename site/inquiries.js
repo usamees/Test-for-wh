@@ -128,16 +128,51 @@ async function notify(id) {
   return get(id);
 }
 
-/** Kinnitus kliendile (ei mõjuta sisemise teavituse olekut). */
-async function confirmToCustomer(id) {
+/* Kinnituskiri kliendile läheb aadressile, mida keegi pole kinnitanud, seega:
+   - kirjas pole ühtki kasutaja sisestatud teksti (nimi jms), et seda ei saaks kasutada
+     E-Service'i nimel petukirjade saatmiseks;
+   - samale aadressile kuni CONFIRM_PER_EMAIL_DAY (vaikimisi 1) kinnitust ööpäevas;
+   - kokku kuni CONFIRM_DAILY_MAX (vaikimisi 100) kinnitust ööpäevas;
+   - liiga kiiresti (alla MIN_FILL_MS) või ilma ajata täidetud vormile kinnitust ei saadeta.
+   Päring ise salvestub ja sisemine teavitus läheb igal juhul. */
+const MIN_FILL_MS = 3000;
+const CONFIRM_SENT = "kinnitus kliendile saadetud";
+const envInt = (k, d) => { const n = Number(process.env[k]); return Number.isFinite(n) && n >= 0 ? n : d; };
+
+function confirmationText(rec) {
+  const ORG = ES.ORG;
+  return ["Tere!", "", `Täname päringu eest. Päring ${rec.id} („${rec.service.name}“) jõudis meieni ja on edastatud teenuse eest vastutavale inimesele, kes võtab teiega ühendust.`, "",
+    `Kui elekter on ära või olukord on ohtlik, helistage 24/7 operatiivtelefonil ${ORG.hot}.`, "",
+    "Kui te ei saatnud seda päringut, võite selle kirja jätta tähelepanuta.", "",
+    "Lugupidamisega", ORG.name, `${ORG.phone} · ${ORG.email}`].join("\n");
+}
+
+/** Miks kinnitust ei saadeta (või null, kui võib saata). */
+function confirmBlockReason(rec, fillMs) {
+  if (!Number.isFinite(fillMs) || fillMs < MIN_FILL_MS) return "vorm täideti liiga kiiresti või ilma täitmisajata";
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const like = `%${CONFIRM_SENT}%`;
+  const total = db.get().prepare("SELECT COUNT(*) AS n FROM inquiries WHERE created_at >= ? AND notify_log LIKE ?").get(since, like).n;
+  if (total >= envInt("CONFIRM_DAILY_MAX", 100)) return "ööpäevane kinnituskirjade ülempiir täis";
+  const same = db.get().prepare("SELECT COUNT(*) AS n FROM inquiries WHERE created_at >= ? AND lower(contact_email) = ? AND notify_log LIKE ?")
+    .get(since, String(rec.contact.email).toLowerCase(), like).n;
+  if (same >= envInt("CONFIRM_PER_EMAIL_DAY", 1)) return "sellele aadressile on viimase ööpäeva jooksul kinnitus juba saadetud";
+  return null;
+}
+
+/** Kinnitus kliendile (ei mõjuta sisemise teavituse olekut). fillMs: vormi täitmise aeg millisekundites. */
+async function confirmToCustomer(id, fillMs) {
   if (process.env.SEND_CUSTOMER_CONFIRMATION === "false") return;
   const rec = get(id); if (!rec) return;
-  const ORG = ES.ORG;
-  const text = [`Tere, ${rec.contact.name}!`, "", `Täname päringu eest. Päring ${rec.id} („${rec.service.name}“) jõudis meieni ja on edastatud teenuse eest vastutavale inimesele, kes võtab teiega ühendust.`, "",
-    `Kui elekter on ära või olukord on ohtlik, helistage 24/7 operatiivtelefonil ${ORG.hot}.`, "", "Lugupidamisega", ORG.name, `${ORG.phone} · ${ORG.email}`].join("\n");
+  const blocked = confirmBlockReason(rec, fillMs);
+  if (blocked) {
+    if (blocked.startsWith("ööpäevane")) console.warn(`Kinnituskirjade ülempiir täis, päring ${id} jäi kinnituseta`);
+    appendLog(id, rec.notify.state, `${stamp()} · kinnitust kliendile ei saadetud: ${blocked}`, false);
+    return;
+  }
   try {
-    await mailer.send({ to: rec.contact.email, replyTo: ORG.email, subject: `Päring ${rec.id} on vastu võetud · ${ORG.name}`, text });
-    appendLog(id, get(id).notify.state, `${stamp()} · kinnitus kliendile saadetud`, false);
+    await mailer.send({ to: rec.contact.email, replyTo: ES.ORG.email, subject: `Päring ${rec.id} on vastu võetud · ${ES.ORG.name}`, text: confirmationText(rec) });
+    appendLog(id, get(id).notify.state, `${stamp()} · ${CONFIRM_SENT}`, false);
   } catch (e) {
     appendLog(id, get(id).notify.state, `${stamp()} · kinnitus kliendile ebaõnnestus: ${e.message}`, false);
   }

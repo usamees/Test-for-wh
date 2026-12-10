@@ -21,7 +21,7 @@ const validInquiry = (over = {}) => ({
   svc: "elektritood",
   answers: { cl_type: "eraisik", el_type: "sise", el_building: "eramu", el_stage: "uus", el_project: "ei", loc: "Harjumaa", time: "kohe", desc: "Uus maja" },
   contact: { name: "Mari Maasikas", email: "mari@example.com", phone: "+372 5555 5555", pref: "email", consent: true },
-  from: "test", key: "ktest" + Math.random().toString(36).slice(2, 10),
+  from: "test", ms: 5000, key: "ktest" + Math.random().toString(36).slice(2, 10),
   ...over
 });
 const post = data => request(app).post("/api/paringud").field("data", JSON.stringify(data));
@@ -97,6 +97,49 @@ test("valid inquiry is stored, routed server-side and emailed", async () => {
   assert.deepStrictEqual(internal.cc, ["indrek.lillemae@eservice.ee"]);
   assert.strictEqual(internal.replyTo, "mari@example.com");
   assert.ok(sent.some(m => m.to.includes("mari@example.com")), "customer confirmation sent");
+});
+
+test("customer confirmation contains no user-entered text", async () => {
+  sent.length = 0;
+  const res = await post(validInquiry({ contact: { name: "Arve tasumata maksa kohe pahaleht.ee", email: "uus1@example.com", phone: "+372 5555 5555", pref: "email", consent: true } }));
+  await app.locals.pending;
+  const m = sent.find(x => x.to.includes("uus1@example.com"));
+  assert.ok(m, "confirmation sent");
+  assert.ok(!/pahaleht/i.test(m.text + m.subject), "name not echoed");
+  assert.match(m.text, new RegExp(res.body.id));
+});
+
+test("only one confirmation per address per day", async () => {
+  sent.length = 0;
+  const c = { name: "Mari Maasikas", email: "Korduv@Example.com", phone: "+372 5555 5555", pref: "email", consent: true };
+  const r1 = await post(validInquiry({ contact: c })); await app.locals.pending;
+  const r2 = await post(validInquiry({ contact: { ...c, email: "korduv@example.com" } })); await app.locals.pending;
+  assert.strictEqual(sent.filter(x => x.to.some(t => t.toLowerCase() === "korduv@example.com")).length, 1);
+  assert.ok(sent.some(x => x.subject.startsWith("Uus päring") && x.subject.includes(r2.body.id)), "staff still notified");
+  const rec = require("../site/inquiries").get(r2.body.id);
+  assert.ok(rec.notify.log.some(l => l.includes("kinnitust kliendile ei saadetud")));
+  assert.ok(r1.body.id !== r2.body.id);
+});
+
+test("too fast or untimed form gets no confirmation but is stored", async () => {
+  sent.length = 0;
+  for (const [i, ms] of [[1, 500], [2, undefined]]) {
+    const res = await post(validInquiry({ ms, contact: { name: "Mari Maasikas", email: `kiire${i}@example.com`, phone: "+372 5555 5555", pref: "email", consent: true } }));
+    assert.strictEqual(res.status, 201);
+    await app.locals.pending;
+    assert.ok(!sent.some(x => x.to.includes(`kiire${i}@example.com`)));
+    assert.ok(sent.some(x => x.subject.includes(res.body.id)), "staff notified");
+  }
+});
+
+test("daily confirmation cap stops further confirmations", async () => {
+  process.env.CONFIRM_DAILY_MAX = "0";
+  try {
+    sent.length = 0;
+    await post(validInquiry({ contact: { name: "Mari Maasikas", email: "piir@example.com", phone: "+372 5555 5555", pref: "email", consent: true } }));
+    await app.locals.pending;
+    assert.ok(!sent.some(x => x.to.includes("piir@example.com")));
+  } finally { delete process.env.CONFIRM_DAILY_MAX; }
 });
 
 test("client-supplied recipient is ignored", async () => {
