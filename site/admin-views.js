@@ -340,7 +340,7 @@ function refForm(s, r) {
     <ol class="wf">${[["pm", "1. Projektijuht", "täidab üleandmisel lühivormi"], ["sales", "2. Müük", "küsib kliendilt loa ja tsitaadi"], ["mkt", "3. Turundus", "toimetab ja avaldab 2 nädala jooksul"]].map(([k, b, t]) => `<li class="${(r.state || "pm") === k ? "on" : ""}"><b>${b}</b><span>${t}</span></li>`).join("")}</ol>
     <div class="row2"><div class="fld"><label for="rf_service">Teenus *</label><select id="rf_service" name="service" ${dis}>${ES.ALL_SERVICES.map(x => `<option value="${x.slug}" ${r.service === x.slug ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
     <div class="fld"><label for="rf_sector">Valdkond *</label><select id="rf_sector" name="sector" ${dis}>${library.SECTORS.map(x => `<option ${r.sector === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-    ${f("title", "Objekt / pealkiri *", r.title, "nt Alajaama rekonstrueerimine, Harjumaa")}${f("client", "Klient *", r.client)}${f("fig", "Põhinumber", r.fig, "nt 1,2 MW")}${f("figText", "Numbri selgitus", r.figText, "nt päikesejaamu 9 kaupluse katusel")}${f("scope", "Maht", r.scope, "nt 10 kV, 1,2 MW")}${f("time", "Aeg", r.time, "nt 2025, 4 kuud")}${f("titleEn", "Pealkiri inglise keeles", r.titleEn, "tühjaks jättes tõlgitakse avaldamisel")}${f("figTextEn", "Numbri selgitus inglise keeles", r.figTextEn, "tühjaks jättes tõlgitakse avaldamisel")}
+    ${f("title", "Objekt / pealkiri *", r.title, "nt Alajaama rekonstrueerimine, Harjumaa")}<div class="fld"><label for="rf_client">Klient *</label><input type="text" id="rf_client" name="client" value="${esc(r.client)}" list="rf_clients" ${dis}><datalist id="rf_clients">${library.clients().map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>${f("fig", "Põhinumber", r.fig, "nt 1,2 MW")}${f("figText", "Numbri selgitus", r.figText, "nt päikesejaamu 9 kaupluse katusel")}${f("scope", "Maht", r.scope, "nt 10 kV, 1,2 MW")}${f("time", "Aeg", r.time, "nt 2025, 4 kuud")}${f("titleEn", "Pealkiri inglise keeles", r.titleEn, "tühjaks jättes tõlgitakse avaldamisel")}${f("figTextEn", "Numbri selgitus inglise keeles", r.figTextEn, "tühjaks jättes tõlgitakse avaldamisel")}
     <div class="fld"><label for="rf_year">Aasta *</label><input type="text" inputmode="numeric" id="rf_year" name="year" value="${esc(r.year)}" ${dis}></div></div>
     <fieldset class="fld"><legend class="u-font500_15_display-mb6">Seotud teenused (filtrid)</legend><div class="toggles">${ES.ALL_SERVICES.map(x => `<label><input type="checkbox" name="tags" value="${x.slug}" ${(r.tags || []).includes(x.slug) ? "checked" : ""} ${dis}>${esc(x.name)}</label>`).join("")}</div></fieldset>
     ${ta("task", "Ülesanne", r.task)}${ta("solution", "Lahendus", r.solution)}${ta("result", "Tulemus", r.result, 2)}
@@ -359,6 +359,17 @@ function refForm(s, r) {
     ${(r.history || []).length ? `<details><summary>Ajalugu</summary><table>${r.history.slice().reverse().map(h => `<tr><td>${fmt(h.at)}</td><td>${esc(cms.userName(h.by))}</td><td>${esc(h.act)}</td></tr>`).join("")}</table></details>` : ""}
   </form>`;
 }
+// avalehe „Meid usaldavad“ loend; kliendi kaardil on referents, kui avaldatud referentsi „Klient“ on täpselt sama nimi
+function clientsForm(s, list) {
+  const names = library.clients(), pub = list.filter(r => r.state === "pub");
+  const count = n => pub.filter(r => r.client === n).length;
+  const view = `<p class="u-fs14-cmuted">${names.map(n => `${esc(n)} (${count(n)})`).join(", ") || "Loend on tühi."}</p>`;
+  if (!["admin", "lang"].includes(s.user.role)) return `<div class="ib"><h2 class="u-fs20">Avalehe kliendid („Meid usaldavad“)</h2>${view}</div>`;
+  return `<form class="ib" method="post" action="/haldus/kliendid">${csrfField(s)}<h2 class="u-fs20">Avalehe kliendid („Meid usaldavad“)</h2>
+    <p class="u-fs14-cmuted">Üks klient rea kohta, avalehel samas järjekorras. Kliendi kaardil näidatakse avaldatud referentsi, mille „Klient“ on täpselt sama nimi; muidu üldist kaarti. Sulgudes avaldatud referentside arv.</p>${view}
+    <div class="fld"><label for="cl_list">Kliendid</label><textarea id="cl_list" name="clients" rows="8">${esc(names.join("\n"))}</textarea></div>
+    <button class="btn sm" type="submit">Salvesta loend</button></form>`;
+}
 function pageRefsAdmin(s, { open, error } = {}) {
   const list = library.refs(), month = cms.today().slice(0, 7), pubM = list.filter(r => r.state === "pub" && (r.pubAt || "").startsWith(month)).length;
   const ed = open === "new" ? { state: "pm", service: ES.ALL_SERVICES[0].slug, sector: library.SECTORS[0], year: cms.today().slice(0, 4), photos: [], tags: [], history: [] } : open ? library.getRef(open) : null;
@@ -366,6 +377,7 @@ function pageRefsAdmin(s, { open, error } = {}) {
     <div class="ib u-dflex-gap16-aicenter-jcspacenbetween-fxwwrap"><span>Sel kuul avaldatud: <b class="u-fs20">${pubM}</b> / eesmärk 2</span>${library.canNewRef(s.user) ? `<a class="btn red sm" href="/haldus/referentsid?ava=new">Uus referents</a>` : ""}</div>
     ${error ? `<div class="alert" role="alert"><b>${esc(error)}</b></div>` : ""}
     ${ed ? refForm(s, ed) : ""}
+    ${clientsForm(s, list)}
     <div class="tblw"><table><thead><tr><th>Objekt</th><th>Teenus · valdkond</th><th>Olek</th><th>Tähtaeg</th><th></th></tr></thead><tbody>${list.length ? list.map(r => `<tr><td><b>${esc(r.title)}</b><br><small>${esc(r.client)}</small></td><td>${esc((SVC[r.service] || {}).name || r.service)} · ${esc(r.sector)}</td><td>${refBadge(r)}</td><td>${r.state === "mkt" && r.deadline ? fmt(r.deadline) : "—"}</td><td><a class="btn sm ghost" href="/haldus/referentsid?ava=${esc(r.id)}">Ava</a></td></tr>`).join("") : `<tr><td colspan="5">Referentse pole. Projektijuht lisab referentsi projekti üleandmisel.</td></tr>`}</tbody></table></div>
   </div></section>` });
 }

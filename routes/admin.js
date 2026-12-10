@@ -167,6 +167,7 @@ async function refPost(req, res) {
   if (out.error) return send(res, V.pageRefsAdmin(req.s, { open: out.id || req.params.id || "new", error: out.error }), 422);
   res.redirect(303, `/haldus/referentsid?ava=${out.id}`);
 }
+router.post("/kliendid", role("admin", "lang"), (req, res) => { library.saveClients(req.body.clients); res.redirect(303, "/haldus/referentsid"); });
 router.post("/referentsid", upload("photos", files.IMAGE_EXT, 3), requireCsrf, refPost);
 router.post("/referentsid/:id", upload("photos", files.IMAGE_EXT, 3), requireCsrf, refPost);
 
