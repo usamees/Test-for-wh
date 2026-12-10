@@ -61,7 +61,7 @@
     if (k && navigator.sendBeacon) { try { navigator.sendBeacon("/api/goal", new Blob([JSON.stringify({ k })], { type: "application/json" })); } catch (err) { /* pole kriitiline */ } }
   }, true);
 
-  /* ---------- „Meid usaldavad“: kliendi kaart ---------- */
+  /* ---------- „Meid usaldavad“ / „Trusted by“: kliendi kaart ---------- */
   let CLIENTS = [];
   try { const d = $("#es-clients"); if (d) CLIENTS = JSON.parse(d.textContent); } catch (e) { CLIENTS = []; }
   let CL_OPEN = null, CL_T = null;
@@ -71,11 +71,12 @@
     document.querySelectorAll(".cl[aria-expanded=true]").forEach(b => b.setAttribute("aria-expanded", "false"));
     btn.setAttribute("aria-expanded", "true"); CL_OPEN = btn;
     const top = c.top, url = "/tehtud-tood?klient=" + encodeURIComponent(c.name);
+    const en = document.documentElement.lang === "en", et = en ? ' lang="et"' : "";
     pop.classList.toggle("has", !!top);
     pop.innerHTML = top
-      ? `<div class="rimg">${top.photo ? `<img src="${esc(top.photo)}" alt="">` : ""}${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft">${esc(top.figText)}</span>
-        <div class="rtags">${top.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div><a href="${url}">Vaata ${c.count} tööd →</a></div>`
-      : `<div class="lg"><span class="ph0">Logo lisatakse<br>kliendi loal</span></div><div class="bd"><b>${esc(c.name)}</b><a href="/tehtud-tood">Vaata tehtud töid →</a></div>`;
+      ? `<div class="rimg">${top.photo ? `<img src="${esc(top.photo)}" alt="">` : ""}${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft"${et}>${esc(top.figText)}</span>
+        <div class="rtags">${top.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div><a href="${url}" hreflang="et">${en ? `See ${c.count} ${c.count === 1 ? "project" : "projects"} (in Estonian) →` : `Vaata ${c.count} tööd →`}</a></div>`
+      : `<div class="lg"><span class="ph0">${en ? "Logo added with<br>the client's permission" : "Logo lisatakse<br>kliendi loal"}</span></div><div class="bd"><b>${esc(c.name)}</b><a href="/tehtud-tood" hreflang="et">${en ? "See our projects (in Estonian) →" : "Vaata tehtud töid →"}</a></div>`;
     pop.hidden = false;
     const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
     let left = r.left + r.width / 2 - pw / 2 + scrollX; left = Math.max(scrollX + 12, Math.min(left, scrollX + document.documentElement.clientWidth - pw - 12));

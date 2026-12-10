@@ -45,6 +45,15 @@ test("public pages render with real URLs", async () => {
   assert.match(svc.text, /href="\/paring\/mootelabor"/);
 });
 
+test("client cards (tooltip data) are on both the Estonian and English homepage", async () => {
+  for (const url of ["/", "/en"]) {
+    const res = await request(app).get(url).expect(200);
+    assert.match(res.text, /<a class="cl" href="\/tehtud-tood\?klient=Elektrilevi" data-cl="0"/, url);
+    const data = JSON.parse(res.text.match(/<script type="application\/json" id="es-clients">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(data[0].name, "Elektrilevi", url);
+  }
+});
+
 test("unknown pages return 404, unknown form service redirects", async () => {
   assert.strictEqual((await request(app).get("/teenused/puudub")).status, 404);
   assert.strictEqual((await request(app).get("/olematu")).status, 404);
