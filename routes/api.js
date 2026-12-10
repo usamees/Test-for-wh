@@ -60,7 +60,7 @@ router.post("/paringud", rateLimit({ windowMs: 15 * 60 * 1000, max: formLimit })
     if (!duplicate) {
       const g = inquiries.goalKey(record.service.slug); library.goal(g); if (up.length) library.goal(g + "_failiga");
       // Teavitus pärast vastust: e-posti viivitus ei aeglusta vormi ega kaota päringut.
-      const job = (async () => { await inquiries.notify(record.id); await inquiries.confirmToCustomer(record.id); })();
+      const job = (async () => { await inquiries.notify(record.id); await inquiries.confirmToCustomer(record.id, Number(input.ms)); })();
       req.app.locals.pending = job;
       job.catch(e => console.error("Teavituse viga", record.id, e));
     }

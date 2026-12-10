@@ -35,9 +35,10 @@
   const MAX_FILES = 5, MAX_BYTES = (Number(PUB.maxMB) || 20) * 1048576;
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 
-  function newForm() { return { svc: null, a: {}, c: { pref: "email" }, files: [], step: "svc", key: null, from: null, sentId: null, implied: {}, fromSum: false }; }
+  function newForm() { return { svc: null, a: {}, c: { pref: "email" }, files: [], step: "svc", key: null, from: null, sentId: null, implied: {}, fromSum: false, t0: Date.now() }; }
   let F = store.get(DRAFT, null);
   if (!F || typeof F !== "object" || !F.a || !F.c) F = newForm();
+  if (!F.t0) F.t0 = Date.now();
   const save = () => store.set(DRAFT, F);
   const stepsNow = () => E.stepList(F.svc, F.a);
   const qById = id => E.questionsFor(F.svc).find(q => q.id === id);
@@ -212,7 +213,7 @@
     if (!F.key) { F.key = "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); save(); }
     btn.disabled = true; btn.textContent = T("Saadan…", "sending"); msg.innerHTML = "";
     const fd = new FormData();
-    fd.append("data", JSON.stringify({ svc: F.svc, answers: F.a, contact: F.c, from: F.from, key: F.key, website: F.hp || "", lang: L }));
+    fd.append("data", JSON.stringify({ svc: F.svc, answers: F.a, contact: F.c, from: F.from, key: F.key, website: F.hp || "", ms: Date.now() - F.t0, lang: L }));
     FILES.forEach(f => fd.append("files", f, f.name));
     try {
       const res = await fetch("/api/paringud", { method: "POST", body: fd, headers: { Accept: "application/json" } });
