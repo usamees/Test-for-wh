@@ -98,6 +98,8 @@ test("job ad image: size hint, minimum size, public only while active, removal",
   assert.match(form, /enctype="multipart\/form-data"/);
   assert.match(form, /1200 × 800 px/);
   assert.match(form, /240 × 160 px/);
+  assert.match(form, /800 × 1200 px/);
+  assert.match(form, /name="orient" value="v"/);
   const future = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
   const small = await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("title", "Pildiga kuulutus").field("deadline", future).attach("image", pngOf(300, 200), "pisike.png");
   assert.strictEqual(small.status, 422);
@@ -124,6 +126,13 @@ test("job ad image: size hint, minimum size, public only while active, removal",
   assert.strictEqual((await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("id", j.id).field("title", j.title).field("deadline", future).field("delimage", "1")).status, 303);
   assert.strictEqual(careers.getJob(j.id).image, null);
   assert.ok(!fs.existsSync(file));
+  // püstine: miinimum on 400 × 600 ja karjäärilehel on püstine kaader
+  const wide = await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("id", j.id).field("title", j.title).field("deadline", future).field("orient", "v").attach("image", pngOf(600, 400), "lai.png");
+  assert.strictEqual(wide.status, 422);
+  assert.match(wide.text, /Püstine pilt peab olema vähemalt 400 × 600 px/);
+  assert.strictEqual((await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("id", j.id).field("title", j.title).field("deadline", future).field("orient", "v").attach("image", pngOf(800, 1200), "pysti.png")).status, 303);
+  assert.strictEqual(careers.getJob(j.id).img_orient, "v");
+  assert.match((await request(app).get("/karjaar")).text, new RegExp(`class="jimg v" src="/failid/kuulutus/${j.id}" alt="" width="800" height="1200"`));
 });
 
 test("image size is read from JPEG, PNG and WebP headers", () => {

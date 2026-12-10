@@ -317,15 +317,16 @@ function pageApplication(s, a) {
       <form method="post" action="/haldus/kandideerimised/${esc(a.id)}/kustuta" data-confirm="Kustutada kandideerimine ${esc(a.id)} koos failidega jäädavalt?">${csrfField(s)}<button class="btn sm ghost" type="submit">Kustuta kandideerimine</button></form>
     </aside></div></section>` });
 }
-/** Kuulutuse pildi väli: soovituslik suurus, kuidas pilti kuvatakse ja eelvaade. */
+/** Kuulutuse pildi väli: asend (rõhtne/püstine 3:2), soovituslik suurus, kuidas pilti kuvatakse ja eelvaade. */
 function jobImageField(ed) {
-  const I = careers.JOB_IMG, cur = ed.id && ed.image;
+  const H = careers.JOB_IMG.h, cur = ed.id && ed.image, o = careers.jobOrient(ed), I = careers.JOB_IMG[o];
+  const line = x => `<b>${x.label}</b>: soovituslik <b>${x.w} × ${x.h} px</b> (vähemalt ${x.minW} × ${x.minH} px); karjäärilehel <b>${x.showW} × ${x.showH} px</b>, mobiilis ${x.mobile}.`;
   return `<div class="fld"><label for="jb_img">Pilt <span class="hint">(valikuline)</span></label>
-    <p class="hint" id="jb_img_hint">Soovituslik suurus <b>${I.w} × ${I.h} px</b> (külgede suhe 3:2, nt foto töölt või meeskonnast), vähemalt ${I.minW} × ${I.minH} px. JPG, PNG või WebP, kuni ${esc(cms.settings().maxFileMB)} MB.
-      Karjäärilehel näidatakse pilti kuulutuse vasakul ääres <b>${I.showW} × ${I.showH} px</b> suuruses, mobiilis kogu kaardi laiuses. Teistsuguse kujuga pildist kasutatakse keskmist 3:2 osa; brauser lõikab ja vähendab pildi enne saatmist ise õigesse suurusse.</p>
-    <div class="jimgp" data-jobimg-preview>${cur ? `<img class="jimg" src="/haldus/failid/kuulutus/${esc(ed.id)}" alt="Praegune pilt" width="${I.w}" height="${I.h}">` : ""}</div>
+    <div class="toggles" role="radiogroup" aria-label="Pildi asend">${Object.entries(careers.JOB_IMG).map(([k, x]) => `<label><input type="radio" name="orient" value="${k}" data-size="${x.w}x${x.h}" data-min="${x.minW}x${x.minH}" ${k === o ? "checked" : ""}>${x.label} 3:2 (${x.w} × ${x.h} px)</label>`).join("")}</div>
+    <p class="hint" id="jb_img_hint">${Object.values(careers.JOB_IMG).map(line).join("<br>")}<br>JPG, PNG või WebP, kuni ${esc(cms.settings().maxFileMB)} MB. Pilt on kuulutuse vasakul ääres. Teistsuguse kujuga pildist kasutatakse keskmist 3:2 osa; brauser lõikab ja vähendab pildi enne saatmist ise valitud asendi järgi.</p>
+    <div class="jimgp" data-jobimg-preview>${cur ? `<img class="jimg${o === "v" ? " v" : ""}" src="/haldus/failid/kuulutus/${esc(ed.id)}" alt="Praegune pilt" width="${I.w}" height="${I.h}">` : ""}</div>
     <p class="hint" data-jobimg-info aria-live="polite"></p>
-    <input type="file" id="jb_img" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="jb_img_hint" data-jobimg="${I.w}x${I.h}" data-jobimg-min="${I.minW}x${I.minH}">
+    <input type="file" id="jb_img" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="jb_img_hint" data-jobimg="${H.w}x${H.h}" data-jobimg-min="${H.minW}x${H.minH}">
     ${cur ? `<label class="cons"><input type="checkbox" name="delimage" value="1"><span>Eemalda praegune pilt</span></label>` : ""}</div>`;
 }
 function pageJobs(s, { edit, error } = {}) {

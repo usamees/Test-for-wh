@@ -452,11 +452,12 @@ footer .legal{grid-column:1/-1;border-top:1px solid #4A4F5C;padding-top:16px;dis
 .job{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-left:5px solid var(--lime);border-radius:12px;padding:16px 18px;background:#fff}
 .job h3{font-size:19px}.job p{color:var(--muted);font-size:15px}.job .jd{color:var(--ink);margin-top:6px;max-width:70ch}
 .job .jr{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.job small{font-size:14px}
-/* kuulutuse pilt: 3:2, laual 240 × 160 px, kitsal ekraanil kaardi laiuses (vt careers.JOB_IMG) */
+/* kuulutuse pilt 3:2: rõhtne 240 × 160 px (kitsal ekraanil kaardi laiuses), püstine 160 × 240 px (kitsal 240 × 360); vt careers.JOB_IMG */
 .jimg{display:block;width:240px;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:8px;background:var(--soft)}
+.jimg.v{width:160px;aspect-ratio:2/3}
 .job.has-img{justify-content:flex-start}.job.has-img .jt{flex:1 1 280px}
-@media (max-width:640px){.job.has-img .jimg{width:100%}}
-.jimgp:empty{display:none}.jimgp{margin:6px 0 8px}.jimgp canvas{display:block;width:240px;height:auto;aspect-ratio:3/2;border-radius:8px}
+@media (max-width:640px){.job.has-img .jimg{width:100%}.job.has-img .jimg.v{width:240px;max-width:100%}}
+.jimgp:empty{display:none}.jimgp{margin:6px 0 8px}.jimgp canvas{display:block;width:240px;height:auto;aspect-ratio:3/2;border-radius:8px}.jimgp canvas.v{width:160px;aspect-ratio:2/3}
 .flab{font:500 15px var(--display)}
 .drop{display:flex;gap:14px;align-items:center;border:2px dashed #9AA2AC;border-radius:10px;padding:18px;cursor:pointer;background:var(--soft);font-weight:400!important}
 .drop:hover,.drop.over{border-color:var(--red);background:#FFF5F5}

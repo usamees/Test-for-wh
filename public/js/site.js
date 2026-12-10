@@ -115,21 +115,23 @@
   legacyHash();
   window.addEventListener("hashchange", legacyHash);
 
-  // Halduse töökuulutuse pilt: eelvaade ja lõikamine 3:2 kaadrisse soovitatud suurusesse enne saatmist
+  // Halduse töökuulutuse pilt: eelvaade ja lõikamine valitud asendi 3:2 kaadrisse enne saatmist
   const jimg = document.querySelector("input[data-jobimg]");
   if (jimg) {
-    const [TW, TH] = jimg.dataset.jobimg.split("x").map(Number), [MW, MH] = jimg.dataset.jobimgMin.split("x").map(Number);
     const box = document.querySelector("[data-jobimg-preview]"), info = document.querySelector("[data-jobimg-info]");
-    jimg.addEventListener("change", async () => {
-      const f = jimg.files && jimg.files[0];
-      if (!f) return;
+    const dims = s => s.split("x").map(Number);
+    const orient = () => document.querySelector("input[name=orient]:checked");
+    let orig = null; // kasutaja valitud originaal, et asendi muutmisel uuesti lõigata
+    const run = async () => {
+      if (!orig) return;
+      const o = orient(), [TW, TH] = dims(o ? o.dataset.size : jimg.dataset.jobimg), [MW, MH] = dims(o ? o.dataset.min : jimg.dataset.jobimgMin);
       info.textContent = "";
       let bmp;
-      try { bmp = await createImageBitmap(f); } catch (e) { info.textContent = "Pilti ei õnnestunud lugeda; see saadetakse muutmata kujul."; return; }
+      try { bmp = await createImageBitmap(orig); } catch (e) { info.textContent = "Pilti ei õnnestunud lugeda; see saadetakse muutmata kujul."; return; }
       const r = TW / TH, cw = Math.min(bmp.width, Math.round(bmp.height * r)), ch = Math.round(cw / r);
-      if (cw < MW || ch < MH) { info.textContent = `Pilt on liiga väike (${bmp.width} × ${bmp.height} px). Vajalik on vähemalt ${MW} × ${MH} px.`; return; }
+      if (cw < MW || ch < MH) { info.textContent = `Pilt on liiga väike (${bmp.width} × ${bmp.height} px). Selles asendis on vaja vähemalt ${MW} × ${MH} px.`; return; }
       const ow = Math.min(TW, cw), oh = Math.round(ow / r), cv = document.createElement("canvas");
-      cv.width = ow; cv.height = oh;
+      cv.width = ow; cv.height = oh; if (TH > TW) cv.className = "v";
       const ctx = cv.getContext("2d");
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ow, oh);
       ctx.drawImage(bmp, Math.round((bmp.width - cw) / 2), Math.round((bmp.height - ch) / 2), cw, ch, 0, 0, ow, oh);
@@ -137,13 +139,18 @@
       const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.88));
       const crop = cw !== bmp.width || ch !== bmp.height ? ", lõigatud keskelt 3:2" : "";
       try {
-        const dt = new DataTransfer(); dt.items.add(new File([blob], "kuulutus-" + f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
+        const dt = new DataTransfer(); dt.items.add(new File([blob], "kuulutus-" + orig.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
         jimg.files = dt.files; // ei käivita uut change-sündmust
         info.textContent = `Valitud pilt ${bmp.width} × ${bmp.height} px salvestatakse ${ow} × ${oh} px suurusena${crop}. Eelvaade näitab, kuidas see karjäärilehel välja näeb.`;
       } catch (e) {
         info.textContent = `Valitud pilt ${bmp.width} × ${bmp.height} px saadetakse muutmata kujul${crop ? "; karjäärilehel näidatakse selle keskmist 3:2 osa" : ""}.`;
       }
-    });
+    };
+    jimg.addEventListener("change", () => { orig = (jimg.files && jimg.files[0]) || null; run(); });
+    document.querySelectorAll("input[name=orient]").forEach(el => el.addEventListener("change", () => {
+      if (orig) return run();
+      const img = box.querySelector("img"); if (img) img.classList.toggle("v", el.value === "v"); // olemasoleva pildi kaadri eelvaade
+    }));
   }
 
   // Halduse kinnitusnupud (data-confirm)
