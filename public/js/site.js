@@ -71,7 +71,7 @@
     document.querySelectorAll(".cl[aria-expanded=true]").forEach(b => b.setAttribute("aria-expanded", "false"));
     btn.setAttribute("aria-expanded", "true"); CL_OPEN = btn;
     const top = c.top, url = "/tehtud-tood?klient=" + encodeURIComponent(c.name);
-    const en = document.documentElement.lang === "en", et = en ? ' lang="et"' : "";
+    const en = document.documentElement.lang === "en", et = en && top && top.et ? ' lang="et"' : "";
     pop.classList.toggle("has", !!top);
     pop.innerHTML = top
       ? `<div class="rimg">${top.photo ? `<img src="${esc(top.photo)}" alt="">` : ""}${top.cat ? `<span class="catlbl">${esc(top.cat)}</span>` : ""}</div><div class="bd">${top.fig ? `<span class="fig">${esc(top.fig)}</span>` : ""}<span class="ft"${et}>${esc(top.figText)}</span>

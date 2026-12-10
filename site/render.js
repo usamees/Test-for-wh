@@ -133,12 +133,14 @@ function heroBand(en) {
 const flowHtml = steps => `<ol class="flow">${steps.map(([i, b]) => `<li class="st"><span class="nd">${ic(i)}</span><b>${b}</b></li>`).join("")}</ol>`;
 const CLIENT_NAMES = ["Elektrilevi", "Merko", "Rimi", "Selver", "Prisma", "Coop", "Bauhaus", "ABB", "Alexela", "Neste", "Viru Keskus", "Elektrum", "Connecto", "Leonhard Weiss", "Enersense"];
 /* „Meid usaldavad“ / „Trusted by“: kliendi kaart = avaldatud referentsid kliendi kaupa (brauseris /js/site.js).
-   Referentside sisu on eesti keeles; inglise lehel tõlgitakse teenuse sildid, kui teenusel on ingliskeelne nimi. */
+   Inglise lehel on kategooria, teenuse sildid ja numbri selgitus inglise keeles (referentsi väljad titleEn/figTextEn). */
 function clientsHtml(en = false) {
   const lib = lazy("library"), cms = en ? lazy("cms") : null, pub = lib.publishedRefs();
-  const tag = t => (en && cms.enName(t)) || (SVC[t] ? SVC[t].name : t);
+  const tag = t => en ? cms.enName(t) || lib.SVC_EN[t] || t : SVC[t] ? SVC[t].name : t;
+  // inglise lehel: ingliskeelne tekst, kui see on olemas; muidu eestikeelne (brauser märgib selle lang="et")
+  const text = top => en ? top.figTextEn || top.titleEn || "" : top.figText || top.title;
   const clients = CLIENT_NAMES.map(name => { const rs = pub.filter(r => r.client === name), top = rs[0];
-    return { name, count: rs.length, top: top ? { title: top.title, fig: top.fig || "", figText: top.figText || top.title, cat: en ? "" : lib.refCat(top), tags: (top.tags || [top.service]).map(tag), photo: top.photos[0] ? `/failid/pilt/${top.photos[0]}` : "" } : null }; });
+    return { name, count: rs.length, top: top ? { fig: top.fig || "", figText: text(top) || top.figText || top.title, et: !text(top), cat: en ? lib.refCatEn(top) : lib.refCat(top), tags: (top.tags || [top.service]).map(tag), photo: top.photos[0] ? `/failid/pilt/${top.photos[0]}` : "" } : null }; });
   return `<div class="logos" id="clients">${clients.map((c, i) => `<a class="cl" href="/tehtud-tood?klient=${encodeURIComponent(c.name)}" data-cl="${i}" aria-expanded="false"${en ? ' hreflang="et"' : ""}>${esc(c.name)}</a>`).join("")}</div>
     <script type="application/json" id="es-clients">${JSON.stringify(clients).replace(/</g, "\\u003c")}</script>`;
 }
