@@ -21,6 +21,7 @@ const library = require("../site/library");
 const careers = require("../site/careers");
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(12)]);
 async function login(user, pw) {
   const agent = request.agent(app);
   const res = await agent.post("/haldus/login").type("form").send({ login: user, password: pw });
@@ -95,7 +96,7 @@ test("application with CV is stored and sent to HR; missing CV is rejected", asy
   assert.strictEqual(noCv.status, 422);
   assert.ok(noCv.body.errors.ap_files);
   sent.length = 0;
-  const ok = await request(app).post("/api/kandideerimised").field("data", JSON.stringify(data)).attach("files", Buffer.from("%PDF"), "cv.pdf").attach("video", Buffer.from("x"), "tutvustus.mp4");
+  const ok = await request(app).post("/api/kandideerimised").field("data", JSON.stringify(data)).attach("files", Buffer.from("%PDF-1.4"), "cv.pdf").attach("video", MP4, "tutvustus.mp4");
   assert.strictEqual(ok.status, 201);
   await app.locals.pending;
   const m = sent.find(x => x.subject.startsWith("Kandideerimine " + ok.body.id));
@@ -148,8 +149,8 @@ test("reference workflow: project manager → sales → marketing → public", a
 /* ---------- dokumendid ja pildipank ---------- */
 test("documents: public while valid, hidden when expired", async () => {
   const mkt = await pw("keel");
-  await mkt.agent.post("/haldus/dokumendid").field("_csrf", mkt.csrf).field("title", "Akrediteerimistunnistus L121").field("cat", "padevused").attach("file", Buffer.from("%PDF"), "l121.pdf");
-  await mkt.agent.post("/haldus/dokumendid").field("_csrf", mkt.csrf).field("title", "Aegunud sertifikaat").field("cat", "padevused").field("validUntil", "2020-01-01").attach("file", Buffer.from("%PDF"), "old.pdf");
+  await mkt.agent.post("/haldus/dokumendid").field("_csrf", mkt.csrf).field("title", "Akrediteerimistunnistus L121").field("cat", "padevused").attach("file", Buffer.from("%PDF-1.4"), "l121.pdf");
+  await mkt.agent.post("/haldus/dokumendid").field("_csrf", mkt.csrf).field("title", "Aegunud sertifikaat").field("cat", "padevused").field("validUntil", "2020-01-01").attach("file", Buffer.from("%PDF-1.4"), "old.pdf");
   const page = await request(app).get("/padevused");
   assert.match(page.text, /Akrediteerimistunnistus L121/);
   assert.doesNotMatch(page.text, /Aegunud sertifikaat/);

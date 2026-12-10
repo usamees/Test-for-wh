@@ -41,16 +41,16 @@ ${JSON.stringify(obj)}`;
       messages: [{ role: "user", content: prompt }]
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error("Tõlketeenuse võti on vale");
-    if (e instanceof Anthropic.RateLimitError) throw new Error("Tõlketeenus on hõivatud, proovi hiljem");
-    if (e instanceof Anthropic.APIError) throw new Error(`Tõlketeenuse viga (${e.status})`);
-    throw new Error("Tõlketeenusega ei saanud ühendust");
+    if (e instanceof Anthropic.AuthenticationError) throw new Error("Tõlketeenuse võti on vale", { cause: e });
+    if (e instanceof Anthropic.RateLimitError) throw new Error("Tõlketeenus on hõivatud, proovi hiljem", { cause: e });
+    if (e instanceof Anthropic.APIError) throw new Error(`Tõlketeenuse viga (${e.status})`, { cause: e });
+    throw new Error("Tõlketeenusega ei saanud ühendust", { cause: e });
   }
   if (response.stop_reason === "refusal") throw new Error("Tõlketeenus keeldus seda teksti tõlkimast");
   if (response.stop_reason === "max_tokens") throw new Error("Tõlge jäi pooleli (liiga pikk tekst)");
   const text = response.content.filter(b => b.type === "text").map(b => b.text).join("").trim()
     .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  try { return JSON.parse(text); } catch (e) { throw new Error("Tõlketeenuse vastus ei olnud loetav"); }
+  try { return JSON.parse(text); } catch (e) { throw new Error("Tõlketeenuse vastus ei olnud loetav", { cause: e }); }
 }
 
 module.exports = { translate, available, setTranslator, MODEL };

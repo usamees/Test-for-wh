@@ -1,6 +1,5 @@
 const express = require("express");
 const fs = require("node:fs");
-const path = require("node:path");
 const multer = require("multer");
 const ES = require("../site/data");
 const cms = require("../site/cms");
@@ -8,6 +7,7 @@ const inquiries = require("../site/inquiries");
 const careers = require("../site/careers");
 const library = require("../site/library");
 const files = require("../site/files");
+const antivirus = require("../site/antivirus");
 const V = require("../site/admin-views");
 
 const router = express.Router();
@@ -22,20 +22,32 @@ const UPLOAD_ROUTES = /^\/(referentsid(\/[\w-]+)?|dokumendid|pildipank)$/;
 const isMultipart = req => /^multipart\/form-data/i.test(req.get("content-type") || "");
 
 /* ---------- sisselogimine ---------- */
-const loginHits = new Map();
-function loginLimited(ip) {
-  const now = Date.now(), arr = (loginHits.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
-  loginHits.set(ip, arr);
-  return arr.length >= 10;
+/* Valede katsete piirang 15 minuti kohta: IP kohta (10) ja kasutajatunnuse kohta (30).
+   Kasutajapõhine piirang töötab ka siis, kui ründaja vahetab IP-d (nt botivõrk või vale TRUST_PROXY);
+   see on IP-piirangust kõrgem, et ühe IP-ga ei saaks teise kasutaja sisselogimist kergesti lukustada. */
+const LOGIN_WINDOW = 15 * 60 * 1000, IP_MAX = 10, USER_MAX = 30;
+const loginHits = new Map(), userHits = new Map();
+function recent(map, key) {
+  const now = Date.now(), arr = (map.get(key) || []).filter(t => now - t < LOGIN_WINDOW);
+  if (arr.length) map.set(key, arr); else map.delete(key);
+  return arr;
+}
+function loginLimited(ip, login) { return recent(loginHits, ip).length >= IP_MAX || recent(userHits, login).length >= USER_MAX; }
+function loginFailed(ip, login) {
+  for (const [map, key] of [[loginHits, ip], [userHits, login]]) {
+    map.set(key, [...recent(map, key), Date.now()]);
+    if (map.size > 10000) for (const k of map.keys()) recent(map, k);
+  }
 }
 const safeNext = n => (typeof n === "string" && /^\/haldus(\/[\w\-/.?=&%]*)?$/.test(n) ? n : "/haldus");
 
 router.get("/login", (req, res) => send(res, V.pageLogin({ next: req.query.next })));
 router.post("/login", (req, res) => {
-  if (loginLimited(req.ip)) return send(res, V.pageLogin({ error: "Liiga palju katseid. Proovige 15 minuti pärast uuesti." }), 429);
-  const u = cms.findLogin(req.body.login);
+  const login = String(req.body.login || "").trim().toLowerCase().slice(0, 200);
+  const u = cms.findLogin(login), key = u ? u.id : login; // tunnus ja e-post loetakse sama kasutajana
+  if (loginLimited(req.ip, key)) return send(res, V.pageLogin({ error: "Liiga palju katseid. Proovige 15 minuti pärast uuesti." }), 429);
   if (!u || !cms.checkPassword(String(req.body.password || ""), u.pass_hash)) {
-    loginHits.get(req.ip).push(Date.now());
+    loginFailed(req.ip, key);
     return send(res, V.pageLogin({ error: "Vale kasutajatunnus või parool.", next: req.body.next }), 401);
   }
   res.cookie(COOKIE, cms.createSession(u.id), cookieOpts());
@@ -67,8 +79,12 @@ function upload(field, allowed, maxCount) {
     files.cleanupTemp(req, res, () => {});
     multer({ storage: files.storage(), limits: { files: maxCount, fileSize: mb * 1048576, fieldSize: 100 * 1024 },
       fileFilter: (rq, f, cb) => allowed.includes(files.ext(f.originalname)) ? cb(null, true) : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", f.fieldname))
-    }).array(field, maxCount)(req, res, err => {
-      if (err) { req.uploadError = err.code === "LIMIT_FILE_SIZE" ? `Fail on liiga suur (kuni ${mb} MB).` : err.code === "LIMIT_FILE_COUNT" ? "Liiga palju faile." : err.code === "LIMIT_UNEXPECTED_FILE" ? "Seda failitüüpi ei saa lisada." : "Faili ei õnnestunud lugeda."; req.files = []; }
+    }).array(field, maxCount)(req, res, async err => {
+      if (err) { req.uploadError = err.code === "LIMIT_FILE_SIZE" ? `Fail on liiga suur (kuni ${mb} MB).` : err.code === "LIMIT_FILE_COUNT" ? "Liiga palju faile." : err.code === "LIMIT_UNEXPECTED_FILE" ? "Seda failitüüpi ei saa lisada." : "Faili ei õnnestunud lugeda."; req.files = []; return next(); }
+      // sisu peab vastama laiendile (nt HTML-fail ei tohi olla .jpg nime all) ja läbima viirusekontrolli
+      const bad = files.badContent(req.files);
+      const av = bad ? null : await antivirus.check(req.files);
+      if (bad || av) { req.uploadError = bad ? `Faili „${files.safeName(bad.originalname)}“ sisu ei vasta failitüübile.` : av.error + "."; req.files = []; }
       next();
     });
   };
@@ -180,8 +196,8 @@ router.post("/pildipank/:id", mediaRoles, (req, res) => {
 // eelvaated halduses (ka avaldamata failid)
 router.get("/failid/pilt/:id", (req, res) => {
   const m = library.getMedia(req.params.id), p = m && files.fullPath("media", m.stored_name);
-  if (!p || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
-  res.type(m.mime || path.extname(p)).sendFile(p);
+  if (!p || !files.IMAGE_EXT.includes(files.ext(p)) || !fs.existsSync(p)) return res.status(404).send("Faili ei leitud.");
+  res.type(files.mimeOf(p)).set("Content-Disposition", "inline").sendFile(p);
 });
 router.get("/failid/dokument/:id", (req, res) => {
   const d = library.getDoc(req.params.id), p = d && files.fullPath("docs", d.stored_name);
@@ -240,7 +256,10 @@ router.post("/kasutajad", adminOnly, (req, res) => {
     if (password && String(password).length < 10) throw new Error("Parool peab olema vähemalt 10 märki.");
     if (r !== "owner" && cms.allSvc().some(x => x.owner === uid)) throw new Error("Kasutaja on teenuse omanik. Määra enne teenustele uus omanik või jäta roll „Teenuse omanik“.");
     cms.saveUser({ id: uid, name: ES.nameCase(name), role: r, email });
-    if (password) cms.setPassword(uid, String(password));
+    if (password) {
+      cms.setPassword(uid, String(password)); // tühistab kasutaja sessioonid
+      if (uid === req.s.user.id) res.cookie(COOKIE, cms.createSession(uid), cookieOpts());
+    }
     res.redirect(303, "/haldus/omanikud?ok=1");
   } catch (e) {
     send(res, V.pageOwners(req.s, { error: e.message }), 422);
@@ -257,8 +276,11 @@ router.post("/parool", (req, res) => {
   const u = cms.findLogin(req.s.user.id);
   if (!cms.checkPassword(String(req.body.old || ""), u.pass_hash)) return send(res, V.pagePassword(req.s, { error: "Praegune parool on vale." }), 422);
   if (String(req.body.new || "").length < 10) return send(res, V.pagePassword(req.s, { error: "Uus parool peab olema vähemalt 10 märki." }), 422);
-  cms.setPassword(u.id, String(req.body.new));
-  send(res, V.pagePassword(req.s, { notice: "Parool on muudetud." }));
+  cms.setPassword(u.id, String(req.body.new)); // tühistab kõik sessioonid, ka teistes seadmetes
+  const token = cms.createSession(u.id);
+  res.cookie(COOKIE, token, cookieOpts());
+  if (u.id === "admin") cms.removeInitialPasswordFile();
+  send(res, V.pagePassword(cms.getSession(token), { notice: "Parool on muudetud. Teistes seadmetes logiti välja." }));
 });
 
 module.exports = router;

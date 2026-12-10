@@ -19,7 +19,28 @@ const generatedAdminPassword = cms.seed();
 
 const app = express();
 app.disable("x-powered-by");
-if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY === "true" ? true : process.env.TRUST_PROXY);
+/* Pöördproksi usaldus (mõjutab req.ip-d, millel põhinevad sisselogimise ja vormide IP-piirangud).
+   TRUST_PROXY=true tähendab ühte proksit (nginx/Apache samas masinas), mitte „usalda kõiki“: muidu saaks
+   igaüks X-Forwarded-For päisega oma IP-d vahetada ja piirangutest mööda minna. Mitu proksit järjest
+   (nt Cloudflare + nginx): TRUST_PROXY=2. Võib anda ka proksi IP-d/võrgud: TRUST_PROXY=127.0.0.1,10.0.0.0/8. */
+function trustProxySetting(v) {
+  v = String(v || "").trim();
+  if (!v || v === "false") return false;
+  if (v === "true") return 1;
+  if (/^\d+$/.test(v)) return Number(v);
+  return v.split(",").map(x => x.trim()).filter(Boolean);
+}
+app.set("trust proxy", trustProxySetting(process.env.TRUST_PROXY));
+// Kui päringutel on X-Forwarded-For, aga TRUST_PROXY puudub, on kõigi külastajate IP proksi oma:
+// IP-piirang blokeeriks sisselogimise kõigile korraga. Hoiatame logis üks kord.
+let proxyWarned = !!process.env.TRUST_PROXY;
+app.use((req, res, next) => {
+  if (!proxyWarned && req.headers["x-forwarded-for"]) {
+    proxyWarned = true;
+    console.warn("HOIATUS: päringutel on X-Forwarded-For päis, aga TRUST_PROXY pole seatud. IP-piirangud näevad kõiki külastajaid proksi aadressina. Sea TRUST_PROXY=true (üks proksi) või proksite arv.");
+  }
+  next();
+});
 
 // Turvapäised
 const PROD = process.env.NODE_ENV === "production";
@@ -46,7 +67,9 @@ if (FORCE_HTTPS) {
   app.use((req, res, next) => {
     if (req.secure || req.path === "/health" || req.path.startsWith("/health/")) return next();
     if (req.method !== "GET" && req.method !== "HEAD") return res.status(403).type("text").send("HTTPS on kohustuslik");
-    const base = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).origin : `https://${req.hostname}`;
+    // PUBLIC_URL või kontrollitud Host-päis: võõra Host-päisega ei suunata kasutajat ründaja domeenile
+    if (!process.env.PUBLIC_URL && !render.hostAllowed(req.get("host"))) return res.status(400).type("text").send("Vigane Host-päis");
+    const base = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).origin : render.publicOrigin(req, "https");
     res.redirect(301, base.replace(/^http:/, "https:") + req.originalUrl);
   });
 }
@@ -76,7 +99,6 @@ app.use("/haldus", adminRoutes);
 app.use("/", pageRoutes);
 
 app.use((req, res) => res.status(404).type("html").send(render.page404(req.path.startsWith("/en") ? "en" : "et")));
-// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
   if (req.path.startsWith("/api/")) return res.status(500).json({ error: "Serveri viga" });
@@ -108,11 +130,15 @@ if (require.main === module) {
   app.listen(PORT, HOST, () => {
     console.log(`E-Service koduleht: http://${HOST || "localhost"}:${PORT}`);
     if (generatedAdminPassword) {
-      console.log(`\nHaldus: http://localhost:${PORT}/haldus  kasutaja: admin  parool: ${generatedAdminPassword}`);
-      console.log("(Parool genereeriti, sest ADMIN_PASSWORD puudub. Muuda see halduses: Muuda parooli.)\n");
+      // Parooli ei trükita konsooli (logid võivad olla teistele nähtavad), vaid kirjutatakse faili õigustega 600
+      const file = cms.writeInitialPasswordFile(generatedAdminPassword);
+      console.log(`\nHaldus: http://localhost:${PORT}/haldus  kasutaja: admin`);
+      console.log(`ADMIN_PASSWORD puudub, genereeritud esmane parool on failis ${file}. Muuda see halduses (Muuda parooli).\n`);
     }
+    if (process.env.NODE_ENV === "production" && !process.env.PUBLIC_URL) console.warn("HOIATUS: PUBLIC_URL puudub. Sitemap, robots.txt ja e-kirjade lingid ei kasuta õiget aadressi.");
   });
   startScheduler();
 }
 
 module.exports = app;
+module.exports.trustProxySetting = trustProxySetting;

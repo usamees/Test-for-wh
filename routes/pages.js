@@ -46,8 +46,9 @@ router.get("/en/*", (req, res) => send(res, R.page404("en"), 404));
 router.get("/failid/pilt/:id", (req, res, next) => {
   const m = library.getMedia(req.params.id);
   if (!library.mediaPublic(m)) return next();
-  const p = files.fullPath("media", m.stored_name); if (!fs.existsSync(p)) return next();
-  res.set("Cache-Control", "public, max-age=3600").type(m.mime || path.extname(p)).sendFile(p);
+  // Sisutüüp ainult laiendi järgi (lubatud on vaid pildid), mitte üleslaadija brauseri antud MIME järgi
+  const p = files.fullPath("media", m.stored_name); if (!files.IMAGE_EXT.includes(files.ext(p)) || !fs.existsSync(p)) return next();
+  res.set({ "Cache-Control": "public, max-age=3600", "Content-Disposition": "inline" }).type(files.mimeOf(p)).sendFile(p);
 });
 router.get("/failid/dokument/:id", (req, res, next) => {
   const d = library.getDoc(req.params.id);
@@ -64,7 +65,8 @@ router.get("/js/data.js", (req, res) => {
 router.get("/api/otsing.json", (req, res) => res.json(R.searchIndex()));
 
 /* ---------- otsingumootorid ja AI-d ---------- */
-const base = req => (process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+const base = req => R.publicOrigin(req);
+const xml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 router.get("/robots.txt", (req, res) => {
   // Testkeskkond: roomamine lubatud, et Google näeks iga lehe „noindex“ märget ja eemaldaks need otsingust.
   // (Disallow: / takistaks märke nägemist ja juba indekseeritud aadressid jääksid otsingusse.)
@@ -75,7 +77,7 @@ router.get("/sitemap.xml", (req, res) => {
   const et = ["/", "/teenused", ...ES.SERVICES.map(s => `/teenused/${s.slug}`), "/tehtud-tood", ...library.publishedRefs().map(r => `/tehtud-tood/${r.id}`),
     "/ettevottest", "/padevused", "/ohutus", "/karjaar", "/kontakt", "/paring", "/privaatsus"];
   const en = ["/en", "/en/services", ...cms.enLive().map(s => `/en/services/${s.slug}`), "/en/about", "/en/contact", "/en/quote"];
-  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...et, ...en].map(u => `  <url><loc>${base(req)}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...et, ...en].map(u => `  <url><loc>${xml(base(req) + u)}</loc></url>`).join("\n")}\n</urlset>\n`);
 });
 // Lühikokkuvõte keelemudelitele (llms.txt): kes me oleme, teenused ja kontaktid
 router.get("/llms.txt", (req, res) => {

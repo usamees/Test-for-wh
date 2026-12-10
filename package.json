@@ -18,7 +18,9 @@
     "nodemailer": "^10.6.6"
   },
   "devDependencies": {
-    "eslint": "^8.57.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "supertest": "^7.0.0"
   },
   "engines": {

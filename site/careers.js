@@ -81,11 +81,12 @@ function logNotify(id, state, line) {
 async function notify(id) {
   const a = get(id); if (!a) return;
   const base = require("./inquiries").baseUrl();
-  const cv = a.files.filter(f => f.kind === "files"), video = a.files.filter(f => f.kind === "video");
+  const all = a.files.filter(f => f.kind === "files"), cv = all.filter(f => files.mailAttachable(f.stored_name)), held = all.filter(f => !files.mailAttachable(f.stored_name)), video = a.files.filter(f => f.kind === "video");
   const text = [`Uus kandideerimine ${a.id}`, "", `Nimi: ${a.name}`, `E-post: ${a.email}`, `Telefon: ${a.phone}`, `Valdkond / ametikoht: ${a.role}`,
     a.source ? `Allikas: ${a.source}` : null, a.keep ? "Nõus andmete säilitamisega tulevaste konkursside jaoks." : "Andmeid ei soovi säilitada tulevaste konkursside jaoks.", "",
     a.msg ? "Tutvustus:\n" + a.msg + "\n" : null, a.video_link ? "Videolink: " + a.video_link : null,
-    video.length ? `Video (${video.map(f => f.orig_name).join(", ")}) on halduses.` : null, "", `Halduses: ${base}/haldus/kandideerimised/${a.id}`].filter(x => x !== null).join("\n");
+    video.length ? `Video (${video.map(f => f.orig_name).join(", ")}) on halduses.` : null,
+    held.length ? `Failid, mida turvakaalutlustel kirjale ei lisatud (ava halduses): ${held.map(f => f.orig_name).join(", ")}` : null, "", `Halduses: ${base}/haldus/kandideerimised/${a.id}`].filter(x => x !== null).join("\n");
   const attachments = cv.map(f => ({ filename: f.orig_name, path: filePath(a.id, f) })).filter(x => fs.existsSync(x.path));
   try {
     const res = await mailer.send({ to: HR_EMAIL(), replyTo: a.email, subject: `Kandideerimine ${a.id} · ${a.role} · ${a.name}`, text, attachments });

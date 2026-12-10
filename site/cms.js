@@ -4,6 +4,8 @@
 // Ülevaatus: omanik kinnitab sisu iga N kuu tagant. Enne tähtaega meeldetuletus,
 // tähtajal teavitus, X päeva pärast eskalatsioon administraatorile.
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const db = require("./db");
 const mailer = require("./mailer");
 const ES = require("./data");
@@ -73,7 +75,11 @@ function findLogin(login) {
   const l = String(login || "").trim().toLowerCase();
   return db.get().prepare("SELECT * FROM users WHERE lower(id) = ? OR (email <> '' AND lower(email) = ?)").get(l, l) || null;
 }
-function setPassword(id, pw) { db.get().prepare("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(pw), id); }
+/** Uus parool tühistab kõik selle kasutaja sessioonid (ka varastatud küpsised). */
+function setPassword(id, pw) {
+  db.get().prepare("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(pw), id);
+  db.get().prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+}
 function saveUser({ id, name, role, email }) {
   if (!/^[a-z0-9._-]{2,40}$/.test(id || "")) throw new Error("Kasutajatunnus: 2–40 väiketähte, numbrit või . _ -");
   if (!ROLE_L[role]) throw new Error("Tundmatu roll");
@@ -86,6 +92,18 @@ const userName = id => (id && getUser(id)?.name) || (id ? id : "Määramata");
 /* ---------- seadistus ja algandmed ---------- */
 function settings() { return { ...DEFAULT_SETTINGS, ...db.getSetting("cms", {}) }; }
 function saveSettings(s) { db.setSetting("cms", { ...settings(), ...s }); }
+
+/* Genereeritud esmane admini parool kirjutatakse faili (õigused 600), mitte konsooli/logisse,
+   kust see võiks sattuda hostingu logidesse. Fail kustutatakse, kui admin parooli muudab. */
+const initialPasswordFile = () => path.join(process.env.DATA_DIR || path.join(__dirname, "..", "data"), "admin-esmane-parool.txt");
+function writeInitialPasswordFile(pw) {
+  const p = initialPasswordFile();
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, `kasutaja: admin\nparool: ${pw}\n\nMuuda parool halduses (Muuda parooli); see fail kustutatakse siis automaatselt.\n`, { mode: 0o600 });
+  fs.chmodSync(p, 0o600);
+  return p;
+}
+function removeInitialPasswordFile() { fs.rmSync(initialPasswordFile(), { force: true }); }
 
 /** Loob puuduvad kasutajad ja teenuste kirjed. Tagastab admini parooli, kui see genereeriti. */
 function seed() {
@@ -172,7 +190,7 @@ function emailsOf(ids) {
 async function notify(key, toIds, subject, body) {
   if (db.get().prepare("SELECT 1 FROM notifications WHERE k = ?").get(key)) return false;
   const to = emailsOf(toIds);
-  let state = "salvestatud";
+  let state;
   db.get().prepare("INSERT INTO notifications (k, at, recipients, subject, body, state) VALUES (?, ?, ?, ?, ?, ?)").run(key, new Date().toISOString(), JSON.stringify(to.length ? to : toIds.filter(Boolean)), subject, body, "saatmisel");
   if (!to.length) state = "saajal puudub e-post";
   else if (!mailer.configured()) state = "e-posti kanal seadistamata";
@@ -334,6 +352,13 @@ const toTxt = (f, v) => f === "facts" || f === "order" ? (v || []).map(x => x.jo
 const fromTxt = (f, txt, prev) => f === "facts" || f === "order" ? linesTo(txt).map(l => { const [a, ...b] = l.split("|"); return [a.trim(), b.join("|").trim()]; })
   : f === "related" ? (prev || []).map((x, i) => [x[0], (linesTo(txt)[i] || "").trim()]) : Array.isArray(prev) ? linesTo(txt) : String(txt).trim();
 let enPending = null;
+const isStrDeep = v => typeof v === "string" ? v.length <= 20000 : Array.isArray(v) && v.length <= 200 && v.every(isStrDeep);
+/** Kas masintõlke väli on sama kujuga kui eestikeelne (string / stringide loend / paaride loend). */
+function trShapeOk(src, out) {
+  if (typeof src === "string") return typeof out === "string" && out.length <= 20000;
+  if (!Array.isArray(src) || !Array.isArray(out) || !isStrDeep(out)) return false;
+  return out.every(x => Array.isArray(x) === Array.isArray(src[0] ?? x));
+}
 /** Pärast eestikeelse lehe avaldamist: märgi muutunud väljad, tõlgi automaatselt (kui lubatud) ja teavita turundust. */
 async function enOnEtPublished(slug) {
   const translate = require("./translate");
@@ -348,14 +373,21 @@ async function enOnEtPublished(slug) {
     try {
       const src = {}; todo.forEach(f => { src[f] = etVal(r.published, f); });
       const out = await translate.translate(src);
-      todo.forEach(f => { if (out[f] === undefined) return; if (en.edited[f]) en.sugg[f] = out[f]; else en.work[f] = out[f]; en.src[f] = hsh(etVal(r.published, f)); });
+      // masintõlkest võetakse ainult õige kujuga väljad (tekst → tekst, loend → tekstide loend)
+      todo.forEach(f => { if (out[f] === undefined || !trShapeOk(etVal(r.published, f), out[f])) return; if (en.edited[f]) en.sugg[f] = out[f]; else en.work[f] = out[f]; en.src[f] = hsh(etVal(r.published, f)); });
       en.stale = en.stale.filter(f => !todo.includes(f) || en.edited[f]); en.at = new Date().toISOString(); ok = true;
       log(slug, "admin", `EN: automaattõlge tehtud (${todo.length} välja)`);
     } catch (e) { log(slug, "admin", "EN: automaattõlge ebaõnnestus – " + e.message); }
   }
   const conflicts = todo.filter(f => en.edited[f]);
   const cur = svc(slug); cur.en = en;
-  if (ok && st.autoPublishEn && !conflicts.length) { en.pub = clone(en.work); en.state = "ok"; en.stale = []; log(slug, "admin", "EN: avaldatud automaatselt"); saveSvc(cur); return; }
+  if (ok && st.autoPublishEn && !conflicts.length && !en.stale.length) {
+    en.pub = clone(en.work); en.state = "ok"; en.stale = []; log(slug, "admin", "EN: avaldatud automaatselt"); saveSvc(cur);
+    // automaatselt avaldatud masintõlge vaadatakse siiski üle: turundus saab teavituse
+    await notify(`${slug}|en|${cur.version}|auto`, langUsers(), `EN masintõlge avaldati automaatselt: „${cur.published.name}“`,
+      `Eestikeelne leht muutus (${todo.map(TR_L).join(", ")}) ja ingliskeelne masintõlge avaldati ilma ülevaatuseta. Vaata avalik tõlge üle ja paranda vajadusel.`);
+    return;
+  }
   saveSvc(cur);
   await notify(`${slug}|en|${cur.version}`, langUsers(), `EN tõlge vajab ülevaatust: „${cur.published.name}“`, conflicts.length
     ? `Eestikeelne tekst muutus väljadel, mida oli käsitsi parandatud: ${conflicts.map(TR_L).join(", ")}. Varasem parandus on alles, uus masintõlge on ettepanekuna kõrval.`
@@ -420,5 +452,5 @@ function deleteUser(id, by) {
 
 module.exports = { ROLE_L, STATE_L, FIELD_L, FIELDS, seed, svc, allSvc, history, applyPublished, nextReview, reviewStatus, notifications, runReminders,
   can, act, myTasks, settings, saveSettings, setOwnership, users, getUser, findLogin, setPassword, saveUser, userName, checkPassword,
-  createSession, getSession, destroySession, fmt, today, readEditor,
+  createSession, getSession, destroySession, initialPasswordFile, writeInitialPasswordFile, removeInitialPasswordFile, fmt, today, readEditor,
   TR_FIELDS, TR_L, etVal, toTxt, enSeed, enOnEtPublished, enAct, enObj, enName, enLive, deleteUser, langUsers, notify, pendingEn: () => enPending };

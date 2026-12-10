@@ -6,6 +6,7 @@ const careers = require("../site/careers");
 const library = require("../site/library");
 const cms = require("../site/cms");
 const files = require("../site/files");
+const antivirus = require("../site/antivirus");
 const ES = require("../site/data");
 
 const router = express.Router();
@@ -53,12 +54,22 @@ function uploader(fields, allowed) {
     });
   };
 }
+/** Pärast üleslaadimist: sisu peab vastama laiendile ja (kui seadistatud) läbima viirusekontrolli. */
+async function verifyUploads(req, res, next) {
+  const all = Object.values(req.files || {}).flat();
+  const bad = files.badContent(all);
+  const fail = (status, msg) => res.status(status).json({ error: msg, errors: { files: msg, ap_files: msg } });
+  if (bad) return fail(422, `Faili „${files.safeName(bad.originalname).slice(0, 80)}“ sisu ei vasta failitüübile`);
+  const av = await antivirus.check(all);
+  if (av) return fail(av.status, av.error);
+  next();
+}
 const parseData = req => { try { return JSON.parse(req.body.data || "{}"); } catch (e) { return null; } };
 const fakeId = p => p + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 
 /* ---------- päringud ---------- */
 router.post("/paringud", rateLimit({ windowMs: 15 * 60 * 1000, max: formLimit }),
-  uploader([{ name: "files", maxCount: inquiries.MAX_FILES }], { files: inquiries.ALLOWED_EXT }), async (req, res) => {
+  uploader([{ name: "files", maxCount: inquiries.MAX_FILES }], { files: inquiries.ALLOWED_EXT }), verifyUploads, async (req, res) => {
     const input = parseData(req); if (!input) return res.status(400).json({ error: "Vigane päring" });
     // Meepott: robotid täidavad peidetud välja. Vastame nagu õnnestus, aga ei salvesta.
     if (input.website) return res.status(201).json({ id: fakeId("ES") });
@@ -79,7 +90,7 @@ router.post("/paringud", rateLimit({ windowMs: 15 * 60 * 1000, max: formLimit })
 
 /* ---------- kandideerimised ---------- */
 router.post("/kandideerimised", rateLimit({ windowMs: 15 * 60 * 1000, max: formLimit }),
-  uploader([{ name: "files", maxCount: 5 }, { name: "video", maxCount: 2 }], { files: files.CV_EXT, video: files.VIDEO_EXT }), async (req, res) => {
+  uploader([{ name: "files", maxCount: 5 }, { name: "video", maxCount: 2 }], { files: files.CV_EXT, video: files.VIDEO_EXT }), verifyUploads, async (req, res) => {
     const input = parseData(req); if (!input) return res.status(400).json({ error: "Vigane päring" });
     if (input.website) return res.status(201).json({ id: fakeId("KA") });
     const cv = (req.files && req.files.files) || [], video = (req.files && req.files.video) || [];
