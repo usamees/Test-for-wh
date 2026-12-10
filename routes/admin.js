@@ -15,7 +15,7 @@ const COOKIE = "es_sess";
 router.use(express.urlencoded({ extended: false, limit: "300kb" }));
 router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
-const cookieOpts = () => ({ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/haldus" });
+const cookieOpts = () => ({ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" || process.env.FORCE_HTTPS === "true", path: "/haldus" });
 const send = (res, html, status = 200) => res.status(status).type("html").send(html);
 // Ainult need marsruudid võtavad faile vastu; nende CSRF kontrollib requireCsrf pärast faili lugemist
 const UPLOAD_ROUTES = /^\/(referentsid(\/[\w-]+)?|dokumendid|pildipank)$/;
