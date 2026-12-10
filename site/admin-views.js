@@ -6,6 +6,7 @@ const mailer = require("./mailer");
 const library = require("./library");
 const careers = require("./careers");
 const translate = require("./translate");
+const entra = require("./entra");
 const { layout, esc, ic, serviceBody, kb } = require("./render");
 
 const { SVC, RECIPIENTS, FLOW, COMMON } = ES;
@@ -24,7 +25,7 @@ function adminLayout(s, { title, body, tab }) {
     ["/haldus/teavitused", "teavitused", "Teavitused"], ["/haldus/logi", "logi", "Muudatuste logi"], ["/haldus/otsustustabel", "otsus", "Otsustustabel"], ["/haldus/statistika", "stat", "Statistika"],
     ...(adm ? [["/haldus/omanikud", "omanikud", "Omanikud ja kasutajad"], ["/haldus/seaded", "seaded", "Seaded"]] : [])] : [];
   const bar = u ? `<div class="adbar"><div class="wrap"><b>Haldus</b><span>${esc(u.name)} · ${ROLE_L[u.role]}</span>
-    <a href="/haldus/parool" class="u-cxfff">Muuda parooli</a>
+    ${entra.passwordAllowed(u) ? `<a href="/haldus/parool" class="u-cxfff">Muuda parooli</a>` : ""}
     <form method="post" action="/haldus/logout" class="u-m0">${csrfField(s)}<button class="btn sm ghost" type="submit">Logi välja</button></form>
     ${mailer.configured() ? "" : `<span class="stt bad">E-post seadistamata (SMTP_HOST)</span>`}</div></div>
     <div class="wrap u-pt18"><nav class="adtabs" aria-label="Halduse menüü">${tabs.map(([h, k, l]) => `<a href="${h}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav></div>` : "";
@@ -36,14 +37,19 @@ function publicLinksInNewTab(html) {
     /\starget=/.test(pre + post) ? m : `<a${pre} href="${href}" target="_blank" rel="noopener"${post}>`);
 }
 
-function pageLogin({ error, next }) {
-  return adminLayout(null, { title: "Sisselogimine", body: `<div class="ph"><div class="wrap"><h1>Haldus</h1><p class="lede">Logige sisse, et näha päringuid ja muuta teenuslehti.</p></div></div>
-  <section class="sec u-pt28"><div class="wrap"><form class="fbox u-maxw440" method="post" action="/haldus/login">
-    ${error ? `<div class="alert u-m0_0_16" role="alert"><b>${esc(error)}</b></div>` : ""}
+function pageLogin({ error, next, entra: ms, local = "all" }) {
+  const pw = `<form class="fbox u-maxw440" method="post" action="/haldus/login">
     <input type="hidden" name="next" value="${esc(next || "")}">
     <div class="fld"><label for="login">Kasutajatunnus või e-post</label><input type="text" id="login" name="login" autocomplete="username" required></div>
     <div class="fld"><label for="password">Parool</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
-    <button class="btn red" type="submit">Logi sisse</button></form></div></section>` });
+    <button class="btn ${ms ? "ghost" : "red"}" type="submit">Logi sisse</button></form>`;
+  const msBox = `<div class="fbox u-maxw440"><p>Logige sisse oma E-Service Microsofti kontoga.</p>
+    <a class="btn red" href="/haldus/entra/start${next ? "?next=" + esc(encodeURIComponent(next)) : ""}">Logi sisse Microsofti kontoga</a></div>`;
+  const body = !ms ? pw : msBox + (local === "off" ? "" : `<details class="u-maxw440 u-mt12"><summary>${local === "admin" ? "Varukonto (peaadministraator)" : "Kasutajatunnuse ja parooliga"}</summary>${pw}</details>`);
+  return adminLayout(null, { title: "Sisselogimine", body: `<div class="ph"><div class="wrap"><h1>Haldus</h1><p class="lede">Logige sisse, et näha päringuid ja muuta teenuslehti.</p></div></div>
+  <section class="sec u-pt28"><div class="wrap">
+    ${error ? `<div class="alert u-m0_0_16 u-maxw440" role="alert"><b>${esc(error)}</b></div>` : ""}
+    ${body}</div></section>` });
 }
 
 /* ---------- ülevaade ---------- */
@@ -262,8 +268,8 @@ function pageOwners(s, { notice, error } = {}) {
         <td><select name="int_${r.slug}" aria-label="Intervall: ${esc(r.published.name)}">${[3, 6, 12].map(m => `<option value="${m}" ${m === r.interval ? "selected" : ""}>${m} kuud</option>`).join("")}</select></td><td>${fmt(cms.nextReview(r))}</td></tr>`).join("")}</tbody></table></div>
       <button class="btn red u-jsstart" type="submit">Salvesta omanikud</button></form>
     <div class="ib"><h2 class="u-fs20">Kasutajad</h2>
-      <p class="u-cmuted-fs14_5-mn4_0_6">Sisse saab logida kasutaja, kellele on määratud parool. Teenuse omanikuks saab valida rolliga „Teenuse omanik“ kasutaja.</p>
-      <div class="tblw"><table><thead><tr><th>Tunnus</th><th>Nimi</th><th>Roll</th><th>E-post</th><th>Teenuseid</th><th>Parool</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td>${cms.ROLE_L[u.role]}</td><td>${esc(u.email || "—")}</td><td>${u.role === "owner" ? cnt(u.id) : ""}</td><td>${u.has_pw ? badge("määratud", "ok") : badge("puudub", "bad")}</td>
+      <p class="u-cmuted-fs14_5-mn4_0_6">${entra.enabled() ? `Kasutajad logivad sisse Microsofti kontoga, mille e-post on siin kirjas (esimesel sisselogimisel konto seotakse; e-posti muutmine tühistab sidumise).${entra.localLogin() === "all" ? " Parooliga saab samuti sisse logida." : entra.localLogin() === "admin" ? " Parool kehtib ainult varukontol <code>admin</code>." : " Parooliga sisselogimine on välja lülitatud."}` : "Sisse saab logida kasutaja, kellele on määratud parool."} Teenuse omanikuks saab valida rolliga „Teenuse omanik“ kasutaja.</p>
+      <div class="tblw"><table><thead><tr><th>Tunnus</th><th>Nimi</th><th>Roll</th><th>E-post</th><th>Teenuseid</th><th>Parool</th>${entra.enabled() ? "<th>Microsoft</th>" : ""}<th></th></tr></thead><tbody>${users.map(u => `<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td>${cms.ROLE_L[u.role]}</td><td>${esc(u.email || "—")}</td><td>${u.role === "owner" ? cnt(u.id) : ""}</td><td>${u.has_pw ? badge("määratud", "ok") : badge("puudub", "bad")}</td>${entra.enabled() ? `<td>${u.has_entra ? badge("seotud", "ok") : u.email ? badge("esimesel sisselogimisel", "wait") : badge("e-post puudub", "bad")}</td>` : ""}
         <td>${u.id !== "admin" && u.id !== s.user.id && !cnt(u.id) ? `<form method="post" action="/haldus/kasutajad/${esc(u.id)}/eemalda" data-confirm="Eemaldada kasutaja ${esc(u.name)}?" class="u-m0">${csrfField(s)}<button class="btn sm ghost" type="submit">Eemalda</button></form>` : ""}</td></tr>`).join("")}</tbody></table></div>
       <form method="post" action="/haldus/kasutajad" class="u-dgrid-gap4">${csrfField(s)}<h3 class="u-mt12">Lisa või muuda kasutajat</h3>
         <div class="row2"><div class="fld"><label for="u_id">Kasutajatunnus</label><input type="text" id="u_id" name="id" required pattern="[a-z0-9._-]{2,40}"><span class="hint">Olemasoleva tunnusega kasutaja andmed muudetakse.</span></div>

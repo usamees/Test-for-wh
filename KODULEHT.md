@@ -60,6 +60,22 @@ Uued keskkonnamuutujad: `HR_EMAIL`, `ANTHROPIC_API_KEY` (valikuline, masintõlke
 Aadress `/haldus`. Esimene kasutaja on `admin`; parool tuleb `ADMIN_PASSWORD`-ist või genereeritakse käivitamisel faili `DATA_DIR/admin-esmane-parool.txt` (õigused 600; fail kustutatakse, kui admin parooli muudab). Parooli muutmine logib kasutaja teistes seadmetes välja.
 Teistele kasutajatele (teenuste omanikud, keeletoimetaja) määrab parooli administraator lehel **Seaded → Kasutajad**.
 
+### Sisselogimine Microsofti kontoga (Entra ID)
+
+Kui `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` ja `ENTRA_CLIENT_SECRET` on seadistatud, logivad kasutajad sisse oma E-Service Microsofti kontoga (OpenID Connect, autoriseerimiskood + PKCE, ainult oma rentnik). MFA ja muud tingimused tulevad Entrast.
+
+- Sisse pääseb ainult kasutaja, kelle e-post on lehel **Omanikud ja kasutajad** kirjas. Esimesel sisselogimisel seotakse Entra konto (objekti-ID) selle kasutajaga; edaspidi tuvastatakse kasutaja objekti-ID järgi. E-posti muutmine tühistab sidumise.
+- Roll tuleb endiselt halduse kasutajate tabelist, mitte Entrast.
+- Parooliga saab vaikimisi sisse logida ainult varukonto `admin` (`LOCAL_LOGIN=admin`), et Entra rikke korral haldusesse pääseda. `LOCAL_LOGIN=all` lubab kõigi paroolid, `off` lülitab paroolid välja.
+
+**Azure portaalis (entra.microsoft.com):**
+1. *Identity → Applications → App registrations → New registration*. Nimi nt „Koduleht haldus“, *Supported account types*: **Accounts in this organizational directory only (Single tenant)**.
+2. *Redirect URI*: platvorm **Web**, aadress `https://<PUBLIC_URL>/haldus/entra/callback` (testkeskkonnale lisa oma aadress *Authentication* lehel).
+3. *Overview* lehelt kopeeri **Application (client) ID** → `ENTRA_CLIENT_ID` ja **Directory (tenant) ID** → `ENTRA_TENANT_ID`.
+4. *Certificates & secrets → New client secret* (nt 24 kuud), kopeeri **Value** → `ENTRA_CLIENT_SECRET`. Pane kalendrisse aegumise meeldetuletus.
+5. *API permissions*: vaikimisi `User.Read` piisab (kasutatakse ainult `openid profile email`).
+6. Soovitatav: *Enterprise applications → Koduleht haldus → Properties → Assignment required = Yes* ja *Users and groups* alla ainult halduse kasutajad.
+
 - Administraator näeb kõiki päringuid. Teised kasutajad näevad päringuid, mille saaja või koopia saaja on nende e-posti aadress.
 - Päringu kustutamine on ainult administraatoril.
 

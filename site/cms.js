@@ -69,7 +69,7 @@ function getSession(token) {
 function destroySession(token) { db.get().prepare("DELETE FROM sessions WHERE token = ?").run(token); }
 
 /* ---------- kasutajad ---------- */
-function users() { return db.get().prepare("SELECT id, name, role, email, pass_hash IS NOT NULL AS has_pw FROM users ORDER BY role, name").all(); }
+function users() { return db.get().prepare("SELECT id, name, role, email, pass_hash IS NOT NULL AS has_pw, entra_oid IS NOT NULL AS has_entra FROM users ORDER BY role, name").all(); }
 function getUser(id) { return db.get().prepare("SELECT id, name, role, email FROM users WHERE id = ?").get(id) || null; }
 function findLogin(login) {
   const l = String(login || "").trim().toLowerCase();
@@ -80,10 +80,30 @@ function setPassword(id, pw) {
   db.get().prepare("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(pw), id);
   db.get().prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
 }
+/** Entra konto -> halduse kasutaja. Seotud konto leitakse objekti-ID järgi; sidumata kasutaja seotakse esimesel
+    sisselogimisel e-posti järgi. Kui e-postiga kasutaja on juba seotud teise Entra kontoga, sisse ei lasta. */
+function findEntraUser(oid, emails) {
+  const d = db.get();
+  const byOid = d.prepare("SELECT * FROM users WHERE entra_oid = ?").get(String(oid));
+  if (byOid) return byOid;
+  for (const e of emails) {
+    const u = d.prepare("SELECT * FROM users WHERE email <> '' AND lower(email) = ?").get(e);
+    if (!u) continue;
+    if (u.entra_oid) return null;
+    d.prepare("UPDATE users SET entra_oid = ? WHERE id = ? AND entra_oid IS NULL").run(String(oid), u.id);
+    return getUser(u.id);
+  }
+  return null;
+}
 function saveUser({ id, name, role, email }) {
   if (!/^[a-z0-9._-]{2,40}$/.test(id || "")) throw new Error("Kasutajatunnus: 2–40 väiketähte, numbrit või . _ -");
   if (!ROLE_L[role]) throw new Error("Tundmatu roll");
   if (!String(name || "").trim()) throw new Error("Nimi on kohustuslik");
+  // e-posti muutmisel kaob Entra sidumine: uus aadress seotakse uuesti esimesel sisselogimisel
+  const old = getUser(id);
+  if (old && old.email.toLowerCase() !== String(email || "").trim().toLowerCase()) {
+    db.get().prepare("UPDATE users SET entra_oid = NULL WHERE id = ?").run(id);
+  }
   db.get().prepare(`INSERT INTO users (id, name, role, email) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET name = excluded.name, role = excluded.role, email = excluded.email`).run(id, name.trim(), role, String(email || "").trim());
 }
@@ -451,6 +471,6 @@ function deleteUser(id, by) {
 }
 
 module.exports = { ROLE_L, STATE_L, FIELD_L, FIELDS, seed, svc, allSvc, history, applyPublished, nextReview, reviewStatus, notifications, runReminders,
-  can, act, myTasks, settings, saveSettings, setOwnership, users, getUser, findLogin, setPassword, saveUser, userName, checkPassword,
+  can, act, myTasks, settings, saveSettings, setOwnership, users, getUser, findLogin, findEntraUser, setPassword, saveUser, userName, checkPassword,
   createSession, getSession, destroySession, initialPasswordFile, writeInitialPasswordFile, removeInitialPasswordFile, fmt, today, readEditor,
   TR_FIELDS, TR_L, etVal, toTxt, enSeed, enOnEtPublished, enAct, enObj, enName, enLive, deleteUser, langUsers, notify, pendingEn: () => enPending };
