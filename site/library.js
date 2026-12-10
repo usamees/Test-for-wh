@@ -170,6 +170,22 @@ function saveClients(text) {
   }
   db.setSetting("clients", list.slice(0, 40));
 }
+// ühekordne üleviimine: igale avalehe kliendile avaldamata mustand (ainult kliendi nimi), et senised kliendid oleksid referentside tabelis
+function seedClientRefs() {
+  if (db.getSetting("clientRefsSeeded", false)) return 0;
+  const have = new Set(refs().map(r => r.client)), t = today();
+  let n = 0;
+  db.tx(() => {
+    for (const name of clients()) {
+      if (have.has(name)) continue;
+      saveRef({ id: rid("R"), state: "pm", created: t, by: "admin", client: name, title: "", year: "", tags: [], photos: [], permission: false,
+        history: [{ at: t, by: "admin", act: "Mustand loodud avalehe kliendiloendist" }] });
+      n++;
+    }
+    db.setSetting("clientRefsSeeded", true);
+  });
+  return n;
+}
 function deleteRef(id) { const r = getRef(id); if (!r) return; r.photos.forEach(removeMedia); db.get().prepare("DELETE FROM refs WHERE id = ?").run(id); }
 const usersByRole = role => db.get().prepare("SELECT id FROM users WHERE role = ?").all(role).map(u => u.id);
 async function runRefReminders(notify) {
@@ -183,4 +199,4 @@ function refTasks(user) {
 
 module.exports = { GOAL_KEYS, goal, goals, SLOTS, media, getMedia, mediaOk, addMedia, updateMedia, removeMedia, slots, setSlot, slot, mediaPublic,
   DOC_CATS, docs, liveDocs, docLive, getDoc, addDoc, removeDoc,
-  SECTORS, REF_CAT, REF_CAT_EN, clients, saveClients, SVC_EN, REF_ST, refCat, refCatEn, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };
+  SECTORS, REF_CAT, REF_CAT_EN, clients, saveClients, seedClientRefs, SVC_EN, REF_ST, refCat, refCatEn, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };

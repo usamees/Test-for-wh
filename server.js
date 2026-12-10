@@ -16,6 +16,7 @@ const adminRoutes = require("./routes/admin");
 
 db.open();
 const generatedAdminPassword = cms.seed();
+require("./site/library").seedClientRefs();
 
 const app = express();
 app.disable("x-powered-by");

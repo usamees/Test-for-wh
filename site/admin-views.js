@@ -336,7 +336,7 @@ function refForm(s, r) {
   const photos = (r.photos || []).map(library.getMedia).filter(Boolean);
   const salesStep = r.state === "sales" || u.role === "admin";
   return `<form class="ib" method="post" action="/haldus/referentsid${r.id ? "/" + esc(r.id) : ""}" enctype="multipart/form-data">${csrfField(s)}
-    <h2 class="u-fs20">${r.id ? esc(r.title || "Referents") + " " + refBadge(r) : "Uus referents"}</h2>
+    <h2 class="u-fs20">${r.id ? esc(r.title || r.client || "Referents") + " " + refBadge(r) : "Uus referents"}</h2>
     <ol class="wf">${[["pm", "1. Projektijuht", "täidab üleandmisel lühivormi"], ["sales", "2. Müük", "küsib kliendilt loa ja tsitaadi"], ["mkt", "3. Turundus", "toimetab ja avaldab 2 nädala jooksul"]].map(([k, b, t]) => `<li class="${(r.state || "pm") === k ? "on" : ""}"><b>${b}</b><span>${t}</span></li>`).join("")}</ol>
     <div class="row2"><div class="fld"><label for="rf_service">Teenus *</label><select id="rf_service" name="service" ${dis}>${ES.ALL_SERVICES.map(x => `<option value="${x.slug}" ${r.service === x.slug ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
     <div class="fld"><label for="rf_sector">Valdkond *</label><select id="rf_sector" name="sector" ${dis}>${library.SECTORS.map(x => `<option ${r.sector === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
@@ -378,7 +378,7 @@ function pageRefsAdmin(s, { open, error } = {}) {
     ${error ? `<div class="alert" role="alert"><b>${esc(error)}</b></div>` : ""}
     ${ed ? refForm(s, ed) : ""}
     ${clientsForm(s, list)}
-    <div class="tblw"><table><thead><tr><th>Objekt</th><th>Teenus · valdkond</th><th>Olek</th><th>Tähtaeg</th><th></th></tr></thead><tbody>${list.length ? list.map(r => `<tr><td><b>${esc(r.title)}</b><br><small>${esc(r.client)}</small></td><td>${esc((SVC[r.service] || {}).name || r.service)} · ${esc(r.sector)}</td><td>${refBadge(r)}</td><td>${r.state === "mkt" && r.deadline ? fmt(r.deadline) : "—"}</td><td><a class="btn sm ghost" href="/haldus/referentsid?ava=${esc(r.id)}">Ava</a></td></tr>`).join("") : `<tr><td colspan="5">Referentse pole. Projektijuht lisab referentsi projekti üleandmisel.</td></tr>`}</tbody></table></div>
+    <div class="tblw"><table><thead><tr><th>Objekt</th><th>Teenus · valdkond</th><th>Olek</th><th>Tähtaeg</th><th></th></tr></thead><tbody>${list.length ? list.map(r => `<tr><td><b>${esc(r.title || "(pealkiri puudub)")}</b><br><small>${esc(r.client)}</small></td><td>${esc((SVC[r.service] || {}).name || r.service)} · ${esc(r.sector)}</td><td>${refBadge(r)}</td><td>${r.state === "mkt" && r.deadline ? fmt(r.deadline) : "—"}</td><td><a class="btn sm ghost" href="/haldus/referentsid?ava=${esc(r.id)}">Ava</a></td></tr>`).join("") : `<tr><td colspan="5">Referentse pole. Projektijuht lisab referentsi projekti üleandmisel.</td></tr>`}</tbody></table></div>
   </div></section>` });
 }
 

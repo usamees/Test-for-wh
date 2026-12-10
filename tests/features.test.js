@@ -153,6 +153,15 @@ test("reference workflow: project manager → sales → marketing → public", a
   assert.match((await request(app).get("/teenused/paikesejaamad")).text, /Millised tööd seda tõestavad\?/);
 });
 
+test("homepage clients are moved once into the references table as unpublished drafts", async () => {
+  const drafts = library.refs().filter(r => r.state === "pm" && r.by === "admin" && !r.title);
+  assert.deepStrictEqual(drafts.map(r => r.client).sort(), [...library.clients()].sort());
+  assert.strictEqual(library.seedClientRefs(), 0); // ainult üks kord
+  assert.doesNotMatch((await request(app).get("/tehtud-tood")).text, /Viru Keskus/);
+  const pm = await pw("pavel"), id = drafts.find(r => r.client === "Rimi").id;
+  assert.match((await pm.agent.get(`/haldus/referentsid?ava=${id}`)).text, /value="Rimi"/);
+});
+
 test("homepage client list is edited in admin (Referentsid)", async () => {
   const admin = await login("admin", "admin-parool-123");
   assert.match((await admin.agent.get("/haldus/referentsid")).text, /Avalehe kliendid/);
