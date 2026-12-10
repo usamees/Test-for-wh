@@ -7,8 +7,8 @@ const cms = require("./site/cms");
 const inquiries = require("./site/inquiries");
 const careers = require("./site/careers");
 const render = require("./site/render");
+const files = require("./site/files");
 
-const usersRoutes = require("./routes/users");
 const healthRoutes = require("./routes/health");
 const pageRoutes = require("./routes/pages");
 const apiRoutes = require("./routes/api");
@@ -40,7 +40,6 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "public"), { maxAge: process.env.NODE_ENV === "production" ? "7d" : 0 }));
 
-app.use("/users", usersRoutes);
 app.use("/health", healthRoutes);
 app.use("/api", apiRoutes);
 app.use("/haldus", adminRoutes);
@@ -62,6 +61,7 @@ function startScheduler() {
       const st = cms.settings();
       const n = inquiries.purgeOld(st.retentionMonths) + careers.purgeOld(st.appRetentionMonths, st.retentionMonths);
       if (n) console.log(`Kustutati ${n} säilitusaja ületanud päringut või kandideerimist`);
+      files.purgeTemp();
     } catch (e) { console.error("Ajastatud töö viga", e); }
   };
   tick();
