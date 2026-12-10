@@ -136,7 +136,14 @@ test("reference workflow: project manager → sales → marketing → public", a
   assert.strictEqual((await sales.agent.post(`/haldus/referentsid/${id}`).field("_csrf", sales.csrf).field("action", "toMkt").field("permission", "0").field("permission", "1").field("quote", "Hea töö")).status, 303);
 
   const mkt = await pw("keel");
+  translate.setTranslator(async obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, "EN: " + v])));
   assert.strictEqual((await mkt.agent.post(`/haldus/referentsid/${id}`).field("_csrf", mkt.csrf).field("action", "publish")).status, 303);
+  translate.setTranslator(null);
+  // avalehe kliendikaart: eesti lehel eesti, inglise lehel inglise keeles
+  const card = async url => JSON.parse(/id="es-clients">([\s\S]*?)<\/script>/.exec((await request(app).get(url)).text)[1]).find(c => c.name === "Coop").top;
+  const et = await card("/"), en = await card("/en");
+  assert.deepStrictEqual([et.figText, et.cat, et.tags[0]], ["Katusejaam laohoonel", "Päikeseenergia", "Päikesejaamad"]);
+  assert.deepStrictEqual([en.figText, en.cat, en.tags[0], en.et], ["EN: Katusejaam laohoonel", "Solar energy", "Solar power plants", false]);
   const list = await request(app).get("/tehtud-tood?teenus=paikesejaamad");
   assert.match(list.text, /Katusejaam laohoonel/);
   const detail = await request(app).get(`/tehtud-tood/${id}`);

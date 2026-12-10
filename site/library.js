@@ -77,9 +77,17 @@ function removeDoc(id) { const d = getDoc(id); if (!d) return; db.get().prepare(
 const SECTORS = ["Ehitus ja arendus", "Kinnisvara", "Tööstus", "Kaubandus", "Avalik sektor", "Energeetika ja võrk", "Eraklient"];
 const REF_CAT = { elektritood: "Elektritööd", projekteerimine: "Projekteerimine", paikesejaamad: "Päikeseenergia", akusysteemid: "Energiasalvestus", autolaadijad: "E-mobiilsus",
   "kait-ja-hooldus": "Käit ja hooldus", jarelevaataja: "Käit ja hooldus", mootelabor: "Mõõtmised", raamlepingud: "Võrguehitus", tuulepargid: "Tuuleenergia", rikketood: "Käit ja hooldus" };
+// inglise avalehe kliendikaardi jaoks (kategooria silt ja teenuse sildid, kui teenusel pole avaldatud ingliskeelset lehte)
+const REF_CAT_EN = { elektritood: "Electrical works", projekteerimine: "Design", paikesejaamad: "Solar energy", akusysteemid: "Energy storage", autolaadijad: "E-mobility",
+  "kait-ja-hooldus": "Operation and maintenance", jarelevaataja: "Operation and maintenance", mootelabor: "Measurements", raamlepingud: "Grid construction", tuulepargid: "Wind energy", rikketood: "Operation and maintenance" };
+const SVC_EN = { projekteerimine: "Design", elektritood: "Electrical works", paikesejaamad: "Solar power plants", akusysteemid: "Battery storage", autolaadijad: "EV chargers",
+  "kait-ja-hooldus": "Operation and maintenance", rikketood: "Fault repair 24/7", jarelevaataja: "Electrical supervision", mootelabor: "Measurement laboratory", raamlepingud: "Framework agreements", tuulepargid: "Wind farm maintenance" };
+// ingliskeelsed väljad; tühjad tõlgitakse avaldamisel automaatselt, kui masintõlge on seadistatud
+const REF_EN = [["title", "titleEn"], ["figText", "figTextEn"]];
 const REF_ST = { pm: ["Projektijuhi mustand", "wait"], sales: ["Ootab kliendi luba (müük)", "wait"], mkt: ["Turunduse toimetamisel", "wait"], pub: ["Avaldatud", "ok"], declined: ["Klient ei luba", "bad"] };
-const REF_FIELDS = ["service", "sector", "title", "client", "scope", "fig", "figText", "time", "year", "task", "solution", "result", "permDate", "quoteBy", "quote"];
+const REF_FIELDS = ["service", "sector", "title", "client", "scope", "fig", "figText", "time", "year", "task", "solution", "result", "permDate", "quoteBy", "quote", "titleEn", "figTextEn"];
 const refCat = r => REF_CAT[r.service] || "";
+const refCatEn = r => REF_CAT_EN[r.service] || "";
 function rowToRef(r) { return r ? { ...JSON.parse(r.data), id: r.id, state: r.state, created: r.created, by: r.by_user, pubAt: r.pub_at, deadline: r.deadline } : null; }
 function refs() { return db.get().prepare("SELECT * FROM refs ORDER BY created DESC, id DESC").all().map(rowToRef); }
 function getRef(id) { if (!id) return null; return rowToRef(db.get().prepare("SELECT * FROM refs WHERE id = ?").get(id)); }
@@ -136,8 +144,20 @@ async function refAct(action, id, user, body, photos, notify) {
     r.state = "pub"; r.pubAt = today(); rlog(r, user.id, "Avaldatud");
   } else if (k === "unpub") { if (r.state === "pub") { r.state = "mkt"; rlog(r, user.id, "Võetud avalikust vaatest maha"); } }
   else if (!isNew) rlog(r, user.id, "Salvestatud");
+  if (r.state === "pub") await translateRef(r, user); // ka varem avaldatud referentsid saavad tõlke järgmisel salvestamisel
   saveRef(r);
   return { id: r.id };
+}
+// puuduvad ingliskeelsed väljad masintõlkega; ebaõnnestumine avaldamist ei takista (inglise lehel on siis eestikeelne tekst)
+async function translateRef(r, user) {
+  const translate = require("./translate");
+  const todo = REF_EN.filter(([et, en]) => r[et] && !r[en]);
+  if (!todo.length || !translate.available()) return;
+  try {
+    const out = await translate.translate(Object.fromEntries(todo.map(([et]) => [et, r[et]])));
+    todo.forEach(([et, en]) => { if (typeof out[et] === "string" && out[et].trim()) r[en] = out[et].trim().slice(0, 200); });
+    rlog(r, user.id, "Ingliskeelsed väljad tõlgitud automaatselt");
+  } catch (e) { rlog(r, user.id, "Automaattõlge ebaõnnestus – " + e.message); }
 }
 function deleteRef(id) { const r = getRef(id); if (!r) return; r.photos.forEach(removeMedia); db.get().prepare("DELETE FROM refs WHERE id = ?").run(id); }
 const usersByRole = role => db.get().prepare("SELECT id FROM users WHERE role = ?").all(role).map(u => u.id);
@@ -152,4 +172,4 @@ function refTasks(user) {
 
 module.exports = { GOAL_KEYS, goal, goals, SLOTS, media, getMedia, mediaOk, addMedia, updateMedia, removeMedia, slots, setSlot, slot, mediaPublic,
   DOC_CATS, docs, liveDocs, docLive, getDoc, addDoc, removeDoc,
-  SECTORS, REF_CAT, REF_ST, refCat, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };
+  SECTORS, REF_CAT, REF_CAT_EN, SVC_EN, REF_ST, refCat, refCatEn, refs, getRef, publishedRefs, refAct, deleteRef, canRef, canNewRef, runRefReminders, refTasks };
