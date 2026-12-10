@@ -122,8 +122,8 @@ async function refAct(action, id, user, body, photos, notify) {
   const [k, arg] = String(action).split(":");
   if (k === "delphoto") { r.photos = r.photos.filter(x => x !== arg); removeMedia(arg); }
   for (const f of (photos || []).slice(0, Math.max(0, 3 - r.photos.length))) r.photos.push(addMedia(f, user.id, r.id, r.title));
-  const need = ["title", "client", "year"].filter(x => !r[x]);
-  if (need.length) { if (id) saveRef(r); return { error: "Täida kohustuslikud väljad: objekt, klient, aasta.", id: id ? r.id : null }; }
+  const need = ["title", "client"].filter(x => !r[x]);
+  if (need.length) { if (id) saveRef(r); return { error: "Täida kohustuslikud väljad: objekt ja klient.", id: id ? r.id : null }; }
   const isNew = !id; if (isNew) rlog(r, user.id, "Referents loodud");
   const fail = msg => { saveRef(r); return { error: msg, id: r.id }; };
   if (k === "toSales") {

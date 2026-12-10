@@ -125,6 +125,9 @@ test("reference workflow: project manager → sales → marketing → public", a
     .field("task", "Vähendada elektrikulu").field("solution", "Paigaldasime 200 kW jaama").attach("photos", PNG, "foto.png");
   assert.strictEqual(created.status, 303);
   const id = /ava=([\w]+)/.exec(created.headers.location)[1];
+  // aasta pole kohustuslik
+  const noYear = await pm.agent.post("/haldus/referentsid").field("_csrf", pm.csrf).field("action", "save").field("title", "Aastata objekt").field("client", "Rimi").field("year", "");
+  assert.strictEqual(noYear.status, 303);
   assert.strictEqual((await pm.agent.post(`/haldus/referentsid/${id}`).field("_csrf", pm.csrf).field("action", "toSales")).status, 303);
   // projektijuht ei saa enam muuta
   assert.strictEqual((await pm.agent.post(`/haldus/referentsid/${id}`).field("_csrf", pm.csrf).field("action", "save")).status, 422);
