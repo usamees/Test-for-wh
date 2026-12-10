@@ -22,9 +22,8 @@ You are **not** changing the app code. The Express API below is here so you have
 
 - `package.json` — scripts for `dev`, `test`, and `lint`
 - `server.js` — the entry point; starts the API
-- `routes/` — `users.js` and `health.js`, one file per resource
-- `db/store.js` — a tiny in-memory data helper
-- `tests/users.test.js` — a sample test
+- `routes/` — `health.js` and the site's route files (the demo `users.js` API was removed: it was unauthenticated)
+- `tests/` — `node --test` tests
 - `.env.example` — sample config; real secrets would live in `.env` (which is git-ignored)
 - `.gitignore` — already ignores `node_modules`, `.env`, and `.claude/settings.local.json`
 

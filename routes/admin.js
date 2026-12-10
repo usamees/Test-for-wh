@@ -64,7 +64,8 @@ const adminOnly = role("admin");
 function upload(field, allowed, maxCount) {
   return (req, res, next) => {
     const mb = Math.min(20, Math.max(1, Number(cms.settings().maxFileMB) || 20));
-    multer({ storage: multer.memoryStorage(), limits: { files: maxCount, fileSize: mb * 1048576, fieldSize: 100 * 1024 },
+    files.cleanupTemp(req, res, () => {});
+    multer({ storage: files.storage(), limits: { files: maxCount, fileSize: mb * 1048576, fieldSize: 100 * 1024 },
       fileFilter: (rq, f, cb) => allowed.includes(files.ext(f.originalname)) ? cb(null, true) : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", f.fieldname))
     }).array(field, maxCount)(req, res, err => {
       if (err) { req.uploadError = err.code === "LIMIT_FILE_SIZE" ? `Fail on liiga suur (kuni ${mb} MB).` : err.code === "LIMIT_FILE_COUNT" ? "Liiga palju faile." : err.code === "LIMIT_UNEXPECTED_FILE" ? "Seda failitüüpi ei saa lisada." : "Faili ei õnnestunud lugeda."; req.files = []; }

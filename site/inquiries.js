@@ -5,6 +5,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const db = require("./db");
+const filesStore = require("./files");
 const mailer = require("./mailer");
 const ES = require("./data");
 
@@ -63,7 +64,7 @@ function create(payload, idemKey, files = []) {
   while (d.prepare("SELECT 1 FROM inquiries WHERE id = ?").get(id)) id = newId();
   const rec = { ...payload, id, key: idemKey || null };
   const dir = path.join(uploadDir(), id);
-  const stored = files.map((f, i) => ({ orig: safeName(f.originalname), stored: `${i + 1}-${crypto.randomBytes(6).toString("hex")}${path.extname(f.originalname).toLowerCase()}`, size: f.size, mime: f.mimetype, buf: f.buffer }));
+  const stored = files.map((f, i) => ({ orig: safeName(f.originalname), stored: `${i + 1}-${crypto.randomBytes(6).toString("hex")}${path.extname(f.originalname).toLowerCase()}`, size: f.size, mime: f.mimetype, file: f }));
   rec.files = stored.map(f => f.orig);
   db.tx(t => {
     t.prepare(`INSERT INTO inquiries (id, idem_key, created_at, service_slug, service_name, contact_name, contact_email, payload)
@@ -72,8 +73,7 @@ function create(payload, idemKey, files = []) {
     stored.forEach(f => ins.run(id, f.orig, f.stored, f.size, f.mime || null));
   });
   if (stored.length) {
-    fs.mkdirSync(dir, { recursive: true });
-    stored.forEach(f => fs.writeFileSync(path.join(dir, f.stored), f.buf));
+    stored.forEach(f => filesStore.place(f.file, path.join(dir, f.stored)));
   }
   return { record: get(id), duplicate: false };
 }

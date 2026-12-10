@@ -25,11 +25,22 @@ function rateLimit({ windowMs, max }) {
 const formLimit = () => Number(process.env.FORM_RATE_LIMIT || 10);
 const maxBytes = () => Math.min(20, Math.max(1, Number(cms.settings().maxFileMB) || 20)) * 1024 * 1024;
 
-/** Multeri vahevara: failivälja nimed ja lubatud laiendid; piirang loetakse seadetest igal päringul. */
+/* Kogu päringu ülempiir (kõik failid kokku). Suurem päring lükatakse tagasi enne, kui midagi loetakse. */
+const maxRequestBytes = () => Math.max(1, Number(process.env.MAX_UPLOAD_REQUEST_MB) || 50) * 1024 * 1024;
+
+/** Multeri vahevara: failivälja nimed ja lubatud laiendid; piirang loetakse seadetest igal päringul.
+ *  Failid kirjutatakse kettale ajutisse kausta (mitte mällu) ja kustutatakse, kui päringut ei salvestata. */
 function uploader(fields, allowed) {
   return (req, res, next) => {
+    const len = Number(req.headers["content-length"]);
+    if (len > maxRequestBytes()) {
+      const msg = `Failid on kokku liiga suured (kuni ${maxRequestBytes() / 1048576} MB)`;
+      res.set("Connection", "close");
+      return res.status(413).json({ error: msg, errors: { files: msg, ap_files: msg } });
+    }
+    files.cleanupTemp(req, res, () => {});
     const up = multer({
-      storage: multer.memoryStorage(),
+      storage: files.storage(),
       limits: { files: fields.reduce((n, f) => n + f.maxCount, 0), fileSize: maxBytes(), fields: 5, fieldSize: 200 * 1024 },
       fileFilter: (rq, file, cb) => (allowed[file.fieldname] || []).includes(files.ext(file.originalname)) ? cb(null, true) : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname))
     }).fields(fields);
