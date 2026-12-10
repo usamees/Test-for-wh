@@ -111,6 +111,32 @@ function mailAttachable(name) {
   return list.includes(ext(name));
 }
 
+/** Pildi mõõdud pikslites (JPEG, PNG, WebP) faili päisest; tundmatu korral null. */
+function imageSize(file) {
+  let b; try { b = file.buffer || fs.readFileSync(file.path); } catch (e) { return null; }
+  const e = ext(file.originalname || file.path);
+  if (e === ".png" && b.length >= 24) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if ((e === ".jpg" || e === ".jpeg") && b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      // SOF-markerid (v.a DHT C4, JPG C8, DAC CC) sisaldavad kõrgust ja laiust
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+    return null;
+  }
+  if (e === ".webp" && b.length >= 30) {
+    const kind = b.toString("ascii", 12, 16);
+    if (kind === "VP8 ") return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+    if (kind === "VP8L") { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+    if (kind === "VP8X") return { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 };
+  }
+  return null;
+}
+
 /** Salvestab multeri faili kausta; tagastab { orig, stored, size, mime }. */
 function save(dir, file) {
   const stored = crypto.randomBytes(10).toString("hex") + ext(file.originalname);
@@ -120,4 +146,4 @@ function save(dir, file) {
 const fullPath = (dir, stored) => path.join(root(), dir, path.basename(stored));
 function remove(dir, stored) { try { fs.unlinkSync(fullPath(dir, stored)); } catch (e) { /* juba kadunud */ } }
 
-module.exports = { save, mimeOf, mailAttachable, contentOk, badContent, place, storage, cleanupTemp, purgeTemp, tmpDir, fullPath, remove, safeName, ext, root, IMAGE_EXT, DOC_EXT, CV_EXT, VIDEO_EXT };
+module.exports = { save, imageSize, mimeOf, mailAttachable, contentOk, badContent, place, storage, cleanupTemp, purgeTemp, tmpDir, fullPath, remove, safeName, ext, root, IMAGE_EXT, DOC_EXT, CV_EXT, VIDEO_EXT };

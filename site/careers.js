@@ -18,19 +18,36 @@ function jobs() { return db.get().prepare("SELECT * FROM jobs ORDER BY deadline 
 /** Avalikud kuulutused: tähtaeg pole möödas, lähim tähtaeg eespool. */
 function activeJobs() { return db.get().prepare("SELECT * FROM jobs WHERE deadline >= ? ORDER BY deadline").all(today()); }
 function getJob(id) { return db.get().prepare("SELECT * FROM jobs WHERE id = ?").get(id) || null; }
-function saveJob(input, by) {
+/* Kuulutuse pilt: karjäärilehel 3:2 kaader (laual 240 × 160 px, mobiilis kaardi laiuses). Soovituslik
+   suurus on kaks korda kuvatavast suurem, et pilt oleks teravad ka kõrge tihedusega ekraanidel. */
+const JOB_IMG = { w: 1200, h: 800, minW: 600, minH: 400, showW: 240, showH: 160 };
+const jobImagePath = j => (j && j.image ? files.fullPath("jobs", j.image) : null);
+function dropJobImage(j) { if (j && j.image) files.remove("jobs", j.image); }
+/** `file` on valikuline uus pilt; `input.delimage === "1"` eemaldab olemasoleva. */
+function saveJob(input, by, file) {
   const j = { title: String(input.title || "").trim().slice(0, 150), location: String(input.location || "").trim().slice(0, 100),
     type: JOB_TYPES.includes(input.type) ? input.type : JOB_TYPES[0], deadline: String(input.deadline || ""), descr: String(input.descr || "").trim().slice(0, 2000) };
   if (!j.title || !/^\d{4}-\d{2}-\d{2}$/.test(j.deadline)) return { error: "Täida ametikoht ja tähtaeg." };
-  if (input.id && getJob(input.id)) {
-    db.get().prepare("UPDATE jobs SET title = ?, location = ?, type = ?, deadline = ?, descr = ? WHERE id = ?").run(j.title, j.location, j.type, j.deadline, j.descr, input.id);
-    return { id: input.id };
+  if (file) {
+    const size = files.imageSize(file);
+    if (!size) return { error: "Pildi mõõte ei õnnestunud lugeda. Kasuta JPG-, PNG- või WebP-pilti." };
+    if (size.w < JOB_IMG.minW || size.h < JOB_IMG.minH) return { error: `Pilt on liiga väike (${size.w} × ${size.h} px). Vajalik on vähemalt ${JOB_IMG.minW} × ${JOB_IMG.minH} px, soovituslik ${JOB_IMG.w} × ${JOB_IMG.h} px.` };
+  }
+  const old = input.id ? getJob(input.id) : null;
+  let image = old ? old.image : null;
+  if (old && (file || input.delimage === "1")) { dropJobImage(old); image = null; }
+  if (file) image = files.save("jobs", file).stored;
+  if (old) {
+    db.get().prepare("UPDATE jobs SET title = ?, location = ?, type = ?, deadline = ?, descr = ?, image = ? WHERE id = ?").run(j.title, j.location, j.type, j.deadline, j.descr, image, old.id);
+    return { id: old.id };
   }
   const id = "J" + crypto.randomBytes(5).toString("hex");
-  db.get().prepare("INSERT INTO jobs (id, title, location, type, deadline, descr, created, by_user) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(id, j.title, j.location, j.type, j.deadline, j.descr, today(), by);
+  db.get().prepare("INSERT INTO jobs (id, title, location, type, deadline, descr, image, created, by_user) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, j.title, j.location, j.type, j.deadline, j.descr, image, today(), by);
   return { id };
 }
-function deleteJob(id) { db.get().prepare("DELETE FROM jobs WHERE id = ?").run(id); }
+function deleteJob(id) { dropJobImage(getJob(id)); db.get().prepare("DELETE FROM jobs WHERE id = ?").run(id); }
+/** Avalikult näidatav: kuulutus on aktiivne (tähtaeg pole möödas). */
+const jobLive = j => !!(j && j.deadline >= today());
 
 /* ---------- kandideerimised ---------- */
 function newId() { return `KA-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`; }
@@ -108,4 +125,4 @@ function purgeOld(months, keepMonths) {
   return n;
 }
 
-module.exports = { APP_ROLES, JOB_TYPES, STATUSES, jobs, activeJobs, getJob, saveJob, deleteJob, validate, create, get, list, filePath, setStatus, remove, notify, purgeOld };
+module.exports = { APP_ROLES, JOB_TYPES, STATUSES, JOB_IMG, jobs, activeJobs, getJob, saveJob, deleteJob, jobLive, jobImagePath, validate, create, get, list, filePath, setStatus, remove, notify, purgeOld };

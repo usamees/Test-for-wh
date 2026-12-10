@@ -90,6 +90,53 @@ test("job ad appears on career page and expires", async () => {
   assert.match(page.text, /"@type":"JobPosting"/);
 });
 
+/** PNG antud mõõtudega (ainult päis; mõõtude kontrolliks piisab). */
+const pngOf = (w, h) => { const b = Buffer.from(PNG); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+test("job ad image: size hint, minimum size, public only while active, removal", async () => {
+  const { agent, csrf } = await pw("hr");
+  const form = (await agent.get("/haldus/kuulutused")).text;
+  assert.match(form, /enctype="multipart\/form-data"/);
+  assert.match(form, /1200 × 800 px/);
+  assert.match(form, /240 × 160 px/);
+  const future = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+  const small = await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("title", "Pildiga kuulutus").field("deadline", future).attach("image", pngOf(300, 200), "pisike.png");
+  assert.strictEqual(small.status, 422);
+  assert.match(small.text, /liiga väike \(300 × 200 px\)/);
+  const noCsrf = await agent.post("/haldus/kuulutused").field("title", "X").field("deadline", future).attach("image", pngOf(1200, 800), "a.png");
+  assert.strictEqual(noCsrf.status, 403);
+  const ok = await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("title", "Pildiga kuulutus").field("deadline", future).attach("image", pngOf(1200, 800), "pilt.png");
+  assert.strictEqual(ok.status, 303);
+  const j = careers.jobs().find(x => x.title === "Pildiga kuulutus");
+  assert.ok(j.image);
+  const page = await request(app).get("/karjaar");
+  assert.match(page.text, new RegExp(`src="/failid/kuulutus/${j.id}"`));
+  const img = await request(app).get(`/failid/kuulutus/${j.id}`);
+  assert.strictEqual(img.status, 200);
+  assert.match(img.headers["content-type"], /image\/png/);
+  assert.strictEqual((await agent.get(`/haldus/failid/kuulutus/${j.id}`)).status, 200);
+  assert.strictEqual((await request(app).get(`/haldus/failid/kuulutus/${j.id}`)).status, 303);
+  // aegunud kuulutuse pilt pole avalik
+  assert.strictEqual((await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("id", j.id).field("title", j.title).field("deadline", "2020-01-01")).status, 303);
+  assert.strictEqual((await request(app).get(`/failid/kuulutus/${j.id}`)).status, 404);
+  assert.ok(careers.getJob(j.id).image, "pilt jääb muutmisel alles");
+  const file = careers.jobImagePath(careers.getJob(j.id));
+  assert.ok(fs.existsSync(file));
+  assert.strictEqual((await agent.post("/haldus/kuulutused").field("_csrf", csrf).field("id", j.id).field("title", j.title).field("deadline", future).field("delimage", "1")).status, 303);
+  assert.strictEqual(careers.getJob(j.id).image, null);
+  assert.ok(!fs.existsSync(file));
+});
+
+test("image size is read from JPEG, PNG and WebP headers", () => {
+  const files = require("../site/files");
+  const at = (b, name) => files.imageSize({ buffer: b, originalname: name });
+  assert.deepStrictEqual(at(pngOf(1200, 800), "a.png"), { w: 1200, h: 800 });
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0x03, 0x20, 0x04, 0xb0, 3, 0, 0, 0]);
+  assert.deepStrictEqual(at(jpg, "a.jpg"), { w: 1200, h: 800 });
+  const webp = Buffer.alloc(30); webp.write("RIFF", 0); webp.write("WEBP", 8); webp.write("VP8X", 12); webp.writeUIntLE(1199, 24, 3); webp.writeUIntLE(799, 27, 3);
+  assert.deepStrictEqual(at(webp, "a.webp"), { w: 1200, h: 800 });
+  assert.strictEqual(at(Buffer.from("tere"), "a.png"), null);
+});
+
 test("application with CV is stored and sent to HR; missing CV is rejected", async () => {
   const data = { name: "jaan tamm", email: "jaan@example.com", phone: "+372 5111 2222", role: "Elektrik", consent: true, keep: false, key: "aapp00001" };
   const noCv = await request(app).post("/api/kandideerimised").field("data", JSON.stringify(data));
