@@ -7,6 +7,7 @@ const library = require("../site/library");
 const cms = require("../site/cms");
 const files = require("../site/files");
 const antivirus = require("../site/antivirus");
+const chatbot = require("../site/chatbot");
 const ES = require("../site/data");
 
 const router = express.Router();
@@ -107,6 +108,21 @@ router.post("/kandideerimised", rateLimit({ windowMs: 15 * 60 * 1000, max: formL
       const job = careers.notify(record.id); req.app.locals.pending = job; job.catch(e => console.error("Teavituse viga", record.id, e));
     }
   });
+
+/* ---------- päringuassistent (vestlusbot) ----------
+   Assistent koostab ainult kavandi; päring salvestub alles siis, kui klient saadab selle POST /api/paringud kaudu. */
+const chatLimit = () => Number(process.env.CHAT_RATE_LIMIT || 40);
+const chatErr = (res, e) => {
+  if (e instanceof chatbot.ChatError) return res.status(e.status).json({ error: e.message });
+  console.error("Päringuassistendi viga", e); res.status(500).json({ error: "Serveri viga" });
+};
+router.post("/vestlus", rateLimit({ windowMs: 15 * 60 * 1000, max: () => Math.max(1, Math.ceil(chatLimit() / 4)) }), (req, res) => {
+  if (!chatbot.available()) return res.status(503).json({ error: "Assistent ei ole praegu kasutusel" });
+  res.status(201).json({ id: chatbot.start((req.body || {}).lang) });
+});
+router.post("/vestlus/:id", rateLimit({ windowMs: 15 * 60 * 1000, max: chatLimit }), async (req, res) => {
+  try { res.json(await chatbot.message(req.params.id, (req.body || {}).text)); } catch (e) { chatErr(res, e); }
+});
 
 /* ---------- statistika (ainult teenus, samm või sündmuse liik) ---------- */
 router.post("/funnel", express.json({ limit: "2kb" }), rateLimit({ windowMs: 60 * 1000, max: () => 120 }), (req, res) => {

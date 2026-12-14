@@ -664,3 +664,20 @@ input:disabled,textarea:disabled,select:disabled{background:var(--soft);color:va
 .u-wsnowrap{white-space:nowrap!important}
 .u-wsprenwrap{white-space:pre-wrap!important}
 .u-posabsolute{position:absolute!important}
+/* Päringuassistent (vestlusbot) */
+.u-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chatbox[hidden],.fbox[hidden]{display:none}
+.chatbox .chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.chatbox .chead b{font:600 20px var(--display);display:block}
+.chatbox .chead small{color:var(--muted);font-size:14.5px}
+.clog{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;padding:4px 2px 12px}
+.cmsg{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.cmsg.bot{background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px}
+.cmsg.me{background:var(--teal);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.cmsg.wait{color:var(--muted)}
+.cmsg.err{background:#FFF5F5;color:var(--red-d)}
+.cform{display:flex;gap:10px;align-items:flex-end;border-top:1px solid var(--line);padding-top:14px}
+.cform textarea{flex:1;min-height:52px;width:auto}
+.chint{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+.cdraft{border-top:1px solid var(--line);margin-top:14px;padding-top:18px}
+.cdraft h3.qlabel{margin-top:22px}
