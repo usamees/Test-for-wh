@@ -371,8 +371,10 @@ function pageForm(slug, lang = "et") {
   const names = Object.fromEntries(ES.ALL_SERVICES.map(s => [s.slug, en ? cms.enName(s.slug) : s.name]));
   const live = (en ? cms.enLive() : ES.SERVICES).map(s => s.slug);
   const pub = { lang, related: ES.RELATED, names, live, maxMB: cms.settings().maxFileMB };
+  // Päringuassistent üldpäringu lehel (teenuse lehelt tulles on teenus juba valitud ja vorm lühem)
+  const chat = !slug && lazy("chatbot").available();
   const body = `<div class="ph u-py28_24"><div class="wrap"><nav class="crumb" aria-label="${en ? "Breadcrumb" : "Asukoht"}"><a href="${en ? "/en" : "/"}">${en ? "Home" : "Avaleht"}</a> › <span aria-current="page">${en ? "Request a quote" : "Päring"}</span></nav><h1 class="u-m0">${en ? "Request a quote" : "Küsi pakkumust"}</h1></div></div>
-  <section class="sec u-pt28"><div class="wrap"><div class="fwrap"><div class="fbox" id="form" aria-live="polite" data-start="${esc(slug || "")}">
+  <section class="sec u-pt28"><div class="wrap"><div class="fwrap">${chat ? `<div class="fbox chatbox" id="chat" hidden data-lang="${lang}" data-maxmb="${esc(pub.maxMB)}"></div>` : ""}<div class="fbox" id="form" aria-live="polite" data-start="${esc(slug || "")}">
     <noscript><p>${en ? "The request form needs JavaScript. Email us at" : "Päringuvorm vajab JavaScripti. Kirjutage meile"} <a href="mailto:${ORG.email}">${ORG.email}</a> ${en ? "or call" : "või helistage"} ${ORG.phone}.</p></noscript>
   </div>
   <p class="u-fs14-cmuted-mt14-tacenter">${en ? "Fault or emergency? Call 24/7:" : "Rike või avarii? Helistage 24/7:"} <a href="${ORG.hotHref}"><b>${ORG.hot}</b></a></p></div></div></section>
@@ -381,7 +383,7 @@ function pageForm(slug, lang = "et") {
   const base = en ? "/en/quote" : "/paring";
   return layout({ lang, title: svcName ? `${en ? "Quote" : "Päring"}: ${svcName}` : (en ? "Request a quote" : "Küsi pakkumust"), desc: en ? "Send E-Service AS a request. The form only asks what the chosen service needs." : "Saatke E-Service AS-ile päring. Vorm küsib ainult valitud teenuse jaoks vajalikku infot.", body, bodyClass: "inform",
     canonical: slug ? `${base}/${slug}` : base, alt: en ? (slug ? `/paring/${slug}` : "/paring") : (slug && (slug === "abi" || cms.enName(slug)) ? `/en/quote/${slug}` : "/en/quote"), cta: slug ? `${base}/${slug}` : base,
-    scripts: ["/js/data.js", "/js/form.js"] });
+    scripts: ["/js/data.js", "/js/form.js", ...(chat ? ["/js/chat.js"] : [])] });
 }
 
 /* ---------- inglise keel ---------- */

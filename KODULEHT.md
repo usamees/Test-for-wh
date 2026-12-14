@@ -55,6 +55,15 @@ Prototüübi uued osad on nüüd päriselt olemas:
 
 Uued keskkonnamuutujad: `HR_EMAIL`, `ANTHROPIC_API_KEY` (valikuline, masintõlkeks), vt `.env.example`.
 
+## Päringuassistent (vestlusbot)
+
+Üldpäringu lehel (`/paring`, `/en/quote`) avaneb esmalt vestlus: klient kirjeldab vajadust oma sõnadega, assistent (Claude API) valib teenuse ja küsib ainult puuduva info. Valmis kavand näidatakse kokkuvõttena; klient lisab kontaktandmed ja failid ning vajutab „Saada päring“. „Täida hoopis vorm“ avab tavalise vormi. Teenuse lehelt tulles (`/paring/<teenus>`) avaneb otse vorm.
+
+- Töötab ainult, kui `ANTHROPIC_API_KEY` on seatud (`CHATBOT=false` lülitab välja). Mudel `CHAT_MODEL` (vaikimisi `claude-opus-5-5`).
+- Turvalisus: mudelil pole ligipääsu andmebaasile, e-postile ega failidele. Tema ainus tööriist kontrollib kavandit samade reeglitega nagu vorm (`site/data.js`). Päring salvestub ainult kliendi nupuvajutusega tavalise `/api/paringud` kaudu (sama kontroll, IP-piirang, failide sisu- ja viirusekontroll). Kontaktandmeid ja faile mudelile ei saadeta. Vestluse ajalugu hoitakse serveri mälus (30 min), klient saadab ainult uue sõnumi. Vastus näidatakse tekstina, mitte HTML-ina.
+- Piirangud: sõnum kuni 1000 märki, `CHAT_MAX_TURNS` sõnumit vestluses, `CHAT_RATE_LIMIT` sõnumit IP kohta 15 min, `CHAT_DAILY_MAX` API-päringut ööpäevas (kulu ülempiir). Halduses on päringu alguseks „päringuassistent“.
+- Andmekaitse: kliendi vestlussõnumid lähevad Anthropicule töötlemiseks. Privaatsustingimustesse tuleb enne avalikustamist lisada vastav lõik.
+
 ## Haldus
 
 Aadress `/haldus`. Esimene kasutaja on `admin`; parool tuleb `ADMIN_PASSWORD`-ist või genereeritakse käivitamisel faili `DATA_DIR/admin-esmane-parool.txt` (õigused 600; fail kustutatakse, kui admin parooli muudab). Parooli muutmine logib kasutaja teistes seadmetes välja.
