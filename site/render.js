@@ -162,7 +162,7 @@ function pageHome() {
     <a href="/teenused/elektritood">${ic("i-tower")}<small>Ehitus</small><b>Uus objekt</b><span>Elektritööd, projekt, liitumine</span></a>
     <a href="/teenused/kait-ja-hooldus">${ic("i-tools")}<small>Haldus</small><b>Käit ja hooldus</b><span>Järelevaataja, käidukava, 24/7</span></a>
     <a href="/teenused/paikesejaamad">${ic("i-sun")}<small>Energia</small><b>Päike, aku, laadija</b><span>Lahendus koos paigaldusega</span></a>
-    <a href="/karjaar">${ic("i-hat")}<small>Karjäär</small><b>Tule tööle</b><span>Töö ja praktika</span></a>
+    <a href="/karjaar">${ic("i-worker")}<small>Karjäär</small><b>Tule tööle</b><span>Töö ja praktika</span></a>
   </div></nav>
   <section class="sec svcsec"><div class="wrap">
     <div class="hd"><h2>Teenused</h2></div>
@@ -172,7 +172,7 @@ function pageHome() {
     </div></div></section>
   <section class="sec flowsec"><div class="wrap">
     <div class="hd"><h2>Tööprotsess</h2></div>
-    ${flowHtml([["i-chat", "Kaardistame vajaduse"], ["i-layers", "Planeerime lahenduse"], ["i-file", "Teeme pakkumuse"], ["i-hat", "Teostame"], ["i-shield", "Hoiame töös"]])}
+    ${flowHtml([["i-chat", "Kaardistame vajaduse"], ["i-layers", "Planeerime lahenduse"], ["i-file", "Teeme pakkumuse"], ["i-worker", "Teostame"], ["i-shield", "Hoiame töös"]])}
   </div></section>
   <section class="sec"><div class="wrap">
     <div class="hd"><h2>Meid usaldavad</h2></div>
@@ -198,9 +198,9 @@ function pageServices() {
   </div></section>`;
   return layout({ title: "Teenused", desc: "E-Service AS teenused: projekteerimine, elektritööd, päikesejaamad, akusüsteemid, autolaadijad, käit ja hooldus, rikketööd 24/7, järelevaataja, mõõtelabor, raamlepingud, tuuleparkide hooldus.", body, nav: "teenused", canonical: "/teenused", alt: "/en/services" });
 }
-const WHO_IC = [[/era|kodu|korter|private|home|house|apartment/i, "i-bldg"], [/tööstus|tootmis|kaubandus|industrial|retail/i, "i-factory"], [/võrgu|kõrgepinge|grid|high-voltage/i, "i-tower"], [/avalik|sektor|public/i, "i-public"], [/ehita|arenda|builder|develop/i, "i-hat"], [/päike|solar/i, "i-sun"], [/laadi|charg/i, "i-plug"], [/tuul|wind/i, "i-wind"], [/kinnisvara|hoone|haldur|omanik|property|building|owner/i, "i-bldg"], [/ettevõt|kontor|tellija|compan|office/i, "i-users"]];
+const WHO_IC = [[/era|kodu|korter|private|home|house|apartment/i, "i-bldg"], [/tööstus|tootmis|kaubandus|industrial|retail/i, "i-factory"], [/võrgu|kõrgepinge|grid|high-voltage/i, "i-tower"], [/avalik|sektor|public/i, "i-public"], [/ehita|arenda|builder|develop/i, "i-worker"], [/päike|solar/i, "i-sun"], [/laadi|charg/i, "i-ev"], [/tuul|wind/i, "i-wind"], [/kinnisvara|hoone|haldur|omanik|property|building|owner/i, "i-bldg"], [/ettevõt|kontor|tellija|compan|office/i, "i-users"]];
 const whoIcon = x => (WHO_IC.find(([r]) => r.test(x)) || [0, "i-users"])[1];
-const STEP_IC = ["i-chat", "i-layers", "i-file", "i-hat", "i-shield"];
+const STEP_IC = ["i-chat", "i-layers", "i-file", "i-worker", "i-shield"];
 const initials = n => String(n || "E S").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
 /** Teenuse lehe sisu (kuus küsimust). `s` sisaldab avaldatud (või mustandi) sisu; `related` = [[slug, miks]]. */
@@ -403,7 +403,7 @@ function pageHomeEn() {
   <section class="sec svcsec"><div class="wrap"><div class="hd"><h2>Services</h2></div>
     <div class="svc dirB"><div class="col c1"><h3>${GROUPS_EN.ehitus}</h3><p>From design to measurements and handover.</p><ul>${g("ehitus")}</ul></div>
     <div class="col c2"><h3>${GROUPS_EN.too}</h3><p>Supervision, scheduled maintenance and fault repair 24/7.</p><ul>${g("too")}</ul></div></div></div></section>
-  <section class="sec flowsec"><div class="wrap"><div class="hd"><h2>Work process</h2></div>${flowHtml([["i-chat", "We map the need"], ["i-layers", "We plan the solution"], ["i-file", "We make an offer"], ["i-hat", "We deliver"], ["i-shield", "We keep it running"]])}</div></section>
+  <section class="sec flowsec"><div class="wrap"><div class="hd"><h2>Work process</h2></div>${flowHtml([["i-chat", "We map the need"], ["i-layers", "We plan the solution"], ["i-file", "We make an offer"], ["i-worker", "We deliver"], ["i-shield", "We keep it running"]])}</div></section>
   <section class="sec"><div class="wrap"><div class="hd"><h2>Trusted by</h2></div>${clientsHtml(true)}</div></section>${ctaBand("en")}`;
   return layout({ lang: "en", title: "Electrical works since 1992", desc: "We build, design and keep electrical installations running, from the socket to the power grid. Across Estonia, around the clock.", body, canonical: "/en", alt: "/" });
 }

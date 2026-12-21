@@ -43,7 +43,7 @@ const ORDER_DEFAULT = [ // PAKUTUD
 ];
 
 const SERVICES = [
- { id: "S01", slug: "elektritood", facts: [["i-tower", "Kõik pingeklassid", "pistikupesast elektrivõrguni"], ["i-cal", "Alates 1992", "elektritööde kogemus"], ["i-gauge", "Kaablilabor", "rikete otsimine ja teimid"]], group: "ehitus", icon: "i-tower", name: "Elektritööd",
+ { id: "S01", slug: "elektritood", facts: [["i-plug", "Kõik pingeklassid", "pistikupesast elektrivõrguni"], ["i-cal", "Alates 1992", "elektritööde kogemus"], ["i-gauge", "Kaablilabor", "rikete otsimine ja teimid"]], group: "ehitus", icon: "i-tower", name: "Elektritööd",
    lead: "Teeme elektritöid alates 1992. aastast: pistikupesast elektrivõrguni.",
    problem: "Objektile on vaja uut elektriühendust, kaabel- või õhuliini, alajaama või hoone elektritöid ning soovite, et kõik teeks üks teostaja.",
    forWho: ["Ehitajad ja arendajad", "Hoonete omanikud ja haldurid", "Tööstus- ja kaubandusettevõtted", "Võrguettevõtted"],
@@ -70,7 +70,7 @@ const SERVICES = [
    includes: ["Erineva võimsuse ja mahutavusega akusüsteemid", "Projekteerimine kuni lubade hankimiseni ja paigaldus", "Juhtimine turutingimuste järgi", "Osalemine sagedusreservide turul partneri Markedroid kaudu"],
    note: "Eeldus: objekt on liitunud võrguga vähemalt mikrotootjana ja peakaitse on vähemalt 3×25 A.",
    order: ORDER_DEFAULT, contact: { name: "Jaan Räni", role: "Akusüsteemid", email: "solar@eservice.ee", phone: "+372 5782 8234" } },
- { id: "S05", slug: "autolaadijad", facts: [["i-zap", "Kuni 400 kW", "kiirlaadijad ärikliendile"], ["i-check", "Täisteenus", "projektist toeni"], ["i-cal", "Alates 1992", "elektritööde kogemus"]], group: "ehitus", icon: "i-plug", name: "Autolaadijad",
+ { id: "S05", slug: "autolaadijad", facts: [["i-ev", "Kuni 400 kW", "kiirlaadijad ärikliendile"], ["i-check", "Täisteenus", "projektist toeni"], ["i-cal", "Alates 1992", "elektritööde kogemus"]], group: "ehitus", icon: "i-charger", name: "Autolaadijad",
    lead: "Paigaldame elektriauto laadijaid kodudesse, kontoritesse ja avalikesse kohtadesse.",
    problem: "Vajate kodu- või ettevõtte laadijat või avalikku laadimistaristut koos projekti ja elektritöödega.",
    forWho: ["Eramuomanikud", "Korteriühistud", "Ettevõtted ja kontorid", "Avaliku laadimise pakkujad"],
@@ -84,7 +84,7 @@ const SERVICES = [
    includes: ["Lülitamine, juhtimine, kontroll ja hooldus", "Käidukava koostamine", "24/7 operatiivne käiduteenus", "Rikete kõrvaldamine"],
    note: "Jälgime üle Eesti enam kui 350 objekti.",
    order: ORDER_DEFAULT, contact: { name: "Evgeny Emeliyanov", role: "Käiduosakonna juht", email: "evgeny@eservice.ee", phone: "+372 512 3014" } },
- { id: "S07", slug: "jarelevaataja", facts: [["i-award", "Pädevustunnistus", "järelevaatajal"], ["i-shield", "Vastutus meil", "paigaldise käidu eest"], ["i-file", "Käidukava", "koostame ja hoiame"]], group: "too", icon: "i-shield", name: "Järelevaataja teenus",
+ { id: "S07", slug: "jarelevaataja", facts: [["i-award", "Pädevustunnistus", "järelevaatajal"], ["i-shield", "Vastutus meil", "paigaldise käidu eest"], ["i-file", "Käidukava", "koostame ja hoiame"]], group: "too", icon: "i-checklist", name: "Järelevaataja teenus",
    lead: "Võtame elektripaigaldise kasutamise järelevalve enda vastutusele.",
    problem: "Omanik peab määrama järelevaataja esimese liigi paigaldisele, üle 100 A peakaitsmega madalpingepaigaldisele ja kõigile kõrgepingepaigaldistele.",
    forWho: ["Kinnisvara omanikud ja haldurid", "Tööstusettevõtted", "Kõrgepingepaigaldise omanikud"],

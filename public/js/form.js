@@ -75,7 +75,7 @@
     <div class="bar" role="progressbar" aria-label="${T("Vormi edenemine", "step")}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i data-pct="${pct}"></i></div>`;
     if (F.step === "svc") {
       const opts = [...E.SERVICES.map(s => ({ v: s.slug, l: sName(s.slug), icon: s.icon, sub: EN ? GROUPS_EN[s.group] : GROUPS[s.group] })), { v: "abi", l: T(HELP.name, "help"), icon: "i-chat", cls: "help", sub: T("Kirjelda vajadust oma sõnadega", "helpSub") }];
-      html += `<fieldset><legend id="lg">${T("Millise teenuse kohta soovid päringut saata?", "svcQ")}</legend><div class="seg">${optHtml("svc", opts, F.svc)}${EN ? "" : `<a class="optl" href="/karjaar">${ic("i-hat")}<b>Tööle või praktikale</b><small>Avab kandideerimisvormi</small></a>`}</div><p class="err" id="e_svc" role="alert"></p></fieldset>`;
+      html += `<fieldset><legend id="lg">${T("Millise teenuse kohta soovid päringut saata?", "svcQ")}</legend><div class="seg">${optHtml("svc", opts, F.svc)}${EN ? "" : `<a class="optl" href="/karjaar">${ic("i-worker")}<b>Tööle või praktikale</b><small>Avab kandideerimisvormi</small></a>`}</div><p class="err" id="e_svc" role="alert"></p></fieldset>`;
     } else if (F.step === "contact") {
       const c = F.c, opt = ` <span class="hint">${T("(valikuline)", "optional")}</span>`, ct = E.clientType(F.a);
       const orgL = ct === "org" ? T("Organisatsioon", "org") : T("Ettevõte", "company");
