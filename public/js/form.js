@@ -92,7 +92,7 @@
     } else {
       const q = qById(F.step);
       if (q.type === "info") {
-        html += `<div class="info ${q.tone}" id="lg" tabindex="-1">${q.tone === "hot" ? `<b class="u-font600_20_display">${T("Vajate kohe abi?", "needNow")}</b>` : ""}<p>${esc(infoT(q))}</p>${q.tone === "hot" ? `<a class="btn red" href="${ORG.hotHref}">${ic("i-phone")}${T("Helista " + ORG.hot, "callNow")}</a><p class="u-fs14-cxC9CED6">${T("Võite päringu ka edasi täita, kui soovite lisaks kirjalikku pöördumist.", "contForm")}</p>` : ""}</div>`;
+        html += `<div class="info ${q.tone}" id="lg" tabindex="-1">${q.tone === "hot" ? `<b class="u-font600_20_display">${T("Vajate kohe abi?", "needNow")}</b>` : ""}<p>${esc(infoT(q))}</p>${q.tone === "hot" ? `<a class="btn red" href="${ORG.hotHref}">${ic("i-phone")}${T("Helista " + ORG.hot, "callNow")}</a><p class="u-fs14-cgrey2">${T("Võite päringu ka edasi täita, kui soovite lisaks kirjalikku pöördumist.", "contForm")}</p>` : ""}</div>`;
       } else if (q.type === "choice") {
         html += `<fieldset><legend id="lg">${esc(qT(q))}</legend><div class="opts ${q.opts.length > 4 ? "two-col" : ""}">${optHtml(q.id, q.opts.map(o => ({ ...o, l: oT(q, o) })), F.a[q.id])}</div><p class="err" id="e_${q.id}" role="alert"></p></fieldset>`;
       } else if (q.type === "multi") {
